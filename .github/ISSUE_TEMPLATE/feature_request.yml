@@ -1,0 +1,33 @@
+name: Feature, adapter or skill proposal
+description: Suggest a new skill, an adapter for another agent, a voice profile or a design rule
+labels: [enhancement, triage]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - New skill
+        - Adapter for a coding agent
+        - Voice profile (accent or language)
+        - Design rule or anti-pattern
+        - Router rule
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem it solves
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your proposal
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to build this myself

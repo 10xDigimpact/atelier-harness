@@ -1,0 +1,11 @@
+{
+  "name": "atelier-harness",
+  "owner": { "name": "Jafar Alabi and Digimpact Technologies" },
+  "plugins": [
+    {
+      "name": "atelier-harness",
+      "source": "./",
+      "description": "From first commit to launch day. Any agent. Beautiful by default."
+    }
+  ]
+}
