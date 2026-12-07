@@ -1,0 +1,39 @@
+# Contributing to Atelier Harness
+
+Thanks for helping. Atelier is mostly Markdown skills plus small scripts, so most contributions are one file and easy to review.
+
+## Good first contributions
+
+- **Voice profile:** a new accent or language in `skills/atelier-voice/profiles/`.
+- **Design anti-pattern:** a rule with a before/after example in `skills/atelier-design/reference/`.
+- **Router rule:** a signal that should raise a task's tier, with a test case.
+- **Agent adapter:** support for another coding agent in `adapters/`.
+- **Gallery entry:** a before/after build made with Atelier.
+
+## How to contribute
+
+1. Open an issue or comment on one first for anything bigger than a typo, so work isn't duplicated.
+2. Fork, branch from `main`, and keep the PR to one change.
+3. Sign off every commit (`git commit -s`). This is the [Developer Certificate of Origin](https://developercertificate.org): you confirm you have the right to submit the work.
+4. Run `node scripts/validate-skills.mjs` before pushing.
+5. Fill in the PR template, including which AI tools you used (see [AI_POLICY.md](AI_POLICY.md)).
+6. Respond to review comments yourself.
+
+## What gets reviewed how
+
+Every PR needs green checks (skill validation and signed-off commits) and approval from the code owner, @jafaralabi. Maintainers may review first to help. See [GOVERNANCE.md](GOVERNANCE.md) for the full policy.
+
+## Skill guidelines
+
+- Follow the [Agent Skills](https://agentskills.io) format: a folder with `SKILL.md` and `name` + `description` frontmatter.
+- Keep `SKILL.md` short; move detail into `reference/` files loaded only when needed. Token cost matters.
+- No agent-specific instructions inside a skill. Put those in `adapters/<agent>/`.
+- Every claim about a tool or number links to its source.
+
+## Breaking changes
+
+Propose them as an RFC in GitHub Discussions (category "RFC") and allow 7 days for comment before opening the PR.
+
+## Code of Conduct
+
+Participation is governed by our [Code of Conduct](CODE_OF_CONDUCT.md).
