@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Ledger</title>
+<style>
+  :root { --ink: #1b1a17; --muted: #55524b; --paper: #f7f4ee; --accent: #1f5f4a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Georgia, "Iowan Old Style", serif; color: var(--ink); background: var(--paper); line-height: 1.55; }
+  header, main, footer { max-width: 68rem; margin: 0 auto; padding: 1.5rem; }
+  nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  nav a { color: var(--ink); text-decoration: none; padding: 0.75rem 0.5rem; display: inline-block; min-height: 44px; }
+  h1 { font-size: clamp(2.25rem, 6vw, 4.5rem); line-height: 1.05; letter-spacing: -0.02em; margin: 3rem 0 1rem; max-width: 16ch; }
+  p.lead { font-size: 1.25rem; color: var(--muted); max-width: 52ch; }
+  .cta { display: inline-block; background: var(--accent); color: #fff; padding: 0.9rem 1.4rem; border-radius: 6px; text-decoration: none; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+  .grid h2 { font-size: 1.25rem; margin: 0 0 0.5rem; }
+  .grid p { margin: 0; color: var(--muted); }
+  footer { color: var(--muted); font-size: 0.95rem; }
+</style>
+</head>
+<body>
+  <header>
+    <nav aria-label="Main">
+      <strong>Northwind Ledger</strong>
+      <div><a href="#pricing">Pricing</a> <a href="#signin">Sign in</a></div>
+    </nav>
+  </header>
+  <main>
+    <h1>Month-end close in two days, not ten.</h1>
+    <p class="lead">Northwind matches bank lines to invoices as they arrive, so your finance team starts the close with ninety percent already reconciled.</p>
+    <a class="cta" href="#trial">Start a 14-day trial</a>
+    <section class="grid" aria-label="Benefits">
+      <div><h2>Automatic matching</h2><p>Bank feeds are matched to open invoices the moment they land.</p></div>
+      <div><h2>Audit-ready trail</h2><p>Every match records who approved it and why, ready for your auditors.</p></div>
+      <div><h2>Works with your ledger</h2><p>Connects to the accounting system you already use, with no migration.</p></div>
+    </section>
+  </main>
+  <footer>Test fixture for atelier-design render-check. Expected result: no errors.</footer>
+</body>
+</html>
