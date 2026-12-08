@@ -3,8 +3,9 @@
 //
 // Posts recorder output to a pull request as one comment: the summary table, the
 // video as an inline player, and the screenshots. Uses `gh pr comment --attach`
-// (GitHub CLI 2.99+), which uploads the media to GitHub. With an older CLI it posts
-// the summary and a link to where the files are (for example the CI run's artifact).
+// (GitHub CLI 2.99+), which uploads the media to GitHub. If the CLI is older, or GitHub
+// refuses the upload (it refuses the built-in GitHub Actions token), it posts the summary
+// and a link to where the files are (for example the CI run's artifact).
 // Replaces its own earlier proof comment so each PR keeps one, up to date.
 //
 //   node publish.mjs --pr 42 .atelier/recordings/checkout
@@ -19,9 +20,10 @@
 //   --artifact-url URL link shown for the full files (CI artifact, preview storage)
 //   --no-media         post the summary only
 //   --dry-run          print the body and the gh command; post nothing
-//   --strict           exit 1 if posting fails (default: warn and exit 0, the recorder is the check)
+//   --strict           exit 1 unless the comment was posted with its media (default: warn and exit 0;
+//                      the recorder is the check, publishing is reporting)
 //
-// Exit codes: 0 posted (or dry run), 1 posting failed with --strict, 2 bad input.
+// Exit codes: 0 posted (or dry run), 1 with --strict when the media or the comment could not be posted, 2 bad input.
 
 import { readFileSync, existsSync, statSync, writeFileSync, readdirSync, mkdtempSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
@@ -169,20 +171,47 @@ function main() {
   ghArgs[ghArgs.indexOf('<body.md>')] = bodyFile;
 
   const target = repo ?? (() => { try { return execFileSync('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], { encoding: 'utf8' }).trim(); } catch { return null; } })();
-  try {
-    const url = execFileSync('gh', ghArgs, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-    // Remove earlier proof comments only once the new one is up.
+  const post = (argv, body) => {
+    writeFileSync(bodyFile, body);
+    const url = execFileSync('gh', argv, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
     const newId = (url.match(/issuecomment-(\d+)/) ?? [])[1];
+    // Remove earlier proof comments only once the new one is up.
     const removed = target && newId ? removeOldProofComments(target, pr, newId) : 0;
+    return { url, removed };
+  };
+
+  let mediaError = null;
+  try {
+    const { url, removed } = post(ghArgs, finalBody);
     console.log(`Posted proof to PR #${pr}${removed ? ` (replaced ${removed} earlier comment(s))` : ''}: ${url}`);
     console.log(`  attached: ${attach.length ? attach.map(a => basename(a)).join(', ') : 'none'}`);
-    process.exit(0);
+    process.exit(note && args.strict ? 1 : 0);
   } catch (e) {
-    const msg = String(e.stderr || e.message).split('\n').filter(Boolean).slice(0, 3).join(' ');
-    console.log(`::warning::Could not post the proof comment: ${msg}`);
+    mediaError = firstLines(e);
+    if (!attach.length) return fail(`Could not post the proof comment: ${mediaError}`, args.strict);
+  }
+
+  // Uploading was refused (GitHub refuses the built-in Actions token, for example). Post the summary
+  // without media so the PR still shows the result, and say where the files are.
+  console.log(`::warning::Media not attached: ${mediaError}`);
+  const { body: plain } = buildBody(proofs, { media: false, artifactUrl: args['artifact-url'] ?? null });
+  const why = `Media could not be attached here (${mediaError.replace(/\s+/g, ' ').slice(0, 160)}). ${args['artifact-url'] ? 'Use the download link above.' : 'See the CI run for the files.'} To attach media from CI, see "Media from CI" in atelier-pr-proof.`;
+  const summaryArgs = ghArgs.filter((a, i) => a !== '--attach' && ghArgs[i - 1] !== '--attach');
+  try {
+    const { url, removed } = post(summaryArgs, plain.replace('<sub>', `${why}\n\n<sub>`));
+    console.log(`Posted proof summary (no media) to PR #${pr}${removed ? ` (replaced ${removed} earlier comment(s))` : ''}: ${url}`);
     process.exit(args.strict ? 1 : 0);
+  } catch (e) {
+    return fail(`Could not post the proof comment: ${firstLines(e)}`, args.strict);
   }
 }
+
+function fail(msg, strict) {
+  console.log(`::warning::${msg}`);
+  process.exit(strict ? 1 : 0);
+}
+
+function firstLines(e) { return String(e.stderr || e.message).split('\n').filter(Boolean).slice(0, 3).join(' '); }
 
 function parseArgs(argv) {
   const o = { _: [] };

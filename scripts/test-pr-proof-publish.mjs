@@ -2,7 +2,7 @@
 // Tests for the atelier-pr-proof publisher. No browser and no network: builds proof folders
 // in a temp directory and checks the comment body, the attachments and the CLI dry run.
 
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, rmSync, readFileSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { loadProofs, buildBody, ghSupportsAttach, MARKER } from '../skills/atelier-pr-proof/scripts/publish.mjs';
@@ -79,6 +79,37 @@ ok(r2.status === 2, `bad folder exits 2 (exit ${r2.status})`);
 ok(ghSupportsAttach(() => '  --attach strings   Upload a file') === true, 'detects --attach in gh help');
 ok(ghSupportsAttach(() => '  -b, --body string') === false, 'older gh without --attach detected');
 ok(ghSupportsAttach(() => { throw new Error('gh not found'); }) === false, 'missing gh treated as no attach');
+
+// 9. Upload refused (as GitHub does for the built-in Actions token): falls back to a summary comment,
+//    and replaces the earlier proof comment only after the new one is posted. Uses a fake gh.
+const bin = join(tmp, 'bin'); mkdirSync(bin, { recursive: true });
+const log = join(tmp, 'gh.log');
+writeFileSync(join(bin, 'gh'), [
+  '#!/bin/sh',
+  `echo "$*" >> ${log}`,
+  'case "$*" in',
+  '  "pr comment --help") echo "  --attach strings   Upload a file"; exit 0 ;;',
+  '  *"--attach"*) echo "could not upload proof.mp4: attaching files requires write access to the repository" >&2; exit 1 ;;',
+  `  "pr comment"*) prev=""; for a in "$@"; do [ "$prev" = "--body-file" ] && cp "$a" ${join(tmp, 'posted.md')}; prev="$a"; done; echo "https://github.com/o/r/pull/7#issuecomment-999"; exit 0 ;;`,
+  '  "api --paginate"*) printf "111\\n999\\n"; exit 0 ;;',
+  '  "api -X DELETE"*) exit 0 ;;',
+  'esac',
+  'exit 3',
+].join('\n') + '\n');
+chmodSync(join(bin, 'gh'), 0o755);
+const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+const pub = join(root, 'skills/atelier-pr-proof/scripts/publish.mjs');
+const r3 = spawnSync(process.execPath, [pub, '--pr', '7', '--repo', 'o/r', '--artifact-url', 'https://example.com/run/9', one], { encoding: 'utf8', env });
+const calls = readFileSync(log, 'utf8').split('\n').filter(Boolean);
+const posted = readFileSync(join(tmp, 'posted.md'), 'utf8');
+ok(r3.status === 0 && r3.stdout.includes('Posted proof summary (no media)'), `refused upload falls back to a summary comment (exit ${r3.status})`);
+ok(posted.includes('Media could not be attached here') && posted.includes('[download](https://example.com/run/9)') && !posted.includes('](/'), 'fallback comment explains why and links the files');
+const postIdx = calls.findLastIndex(c => c.startsWith('pr comment 7') && !c.includes('--attach'));
+const delIdx = calls.findIndex(c => c.startsWith('api -X DELETE'));
+ok(calls.some(c => c === 'api -X DELETE repos/o/r/issues/comments/111') && !calls.some(c => c.endsWith('/999')), 'old proof comment deleted, new one kept');
+ok(postIdx >= 0 && delIdx > postIdx, 'old comment deleted only after the new one posted');
+const r4 = spawnSync(process.execPath, [pub, '--strict', '--pr', '7', '--repo', 'o/r', one], { encoding: 'utf8', env });
+ok(r4.status === 1, `--strict fails when media was not attached (exit ${r4.status})`);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

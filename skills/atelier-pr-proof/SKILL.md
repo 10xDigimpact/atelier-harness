@@ -37,10 +37,14 @@ Reviewers should be able to watch the change before reading the code. The record
    node <atelier>/skills/atelier-pr-proof/scripts/publish.mjs --pr <n> .atelier/recordings/<feature>
    ```
 
-   It posts one comment with the summary, the video as an inline player and the three screenshots, and replaces its own earlier proof comment on later runs. For a before/after pair, pass the feature folder; it shows the two GIFs side by side. It needs GitHub CLI 2.99 or later, which added `--attach` for images and videos ([GitHub Changelog](https://github.blog/changelog/2026-09-01-github-cli-media-in-issues-pull-requests-and-comments)), and push access to the repository ([GitHub Docs](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli)). Files over GitHub's 10 MB limit are left out and named. With an older CLI it posts the summary only; drag the files into the PR in the browser. Use `--dry-run` to see the comment first. On another host, paste `proof.md` and upload the files there.
+   It posts one comment with the summary, the video as an inline player and the three screenshots, and replaces its own earlier proof comment on later runs. For a before/after pair, pass the feature folder; it shows the two GIFs side by side. It needs GitHub CLI 2.99 or later, which added `--attach` for images and videos ([GitHub Changelog](https://github.blog/changelog/2026-09-01-github-cli-media-in-issues-pull-requests-and-comments)), and push access to the repository ([GitHub Docs](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli)). Files over GitHub's 10 MB limit are left out and named. If the CLI is older or GitHub refuses the upload, it posts the summary only; drag the files into the PR in the browser. Use `--dry-run` to see the comment first. On another host, paste `proof.md` and upload the files there.
 7. **Describe** in the PR body: what the video shows, the tier, and (T3) the affected areas you checked.
 
 Commit the storyboard with the change. Recordings stay out of git (`.atelier/recordings/` is ignored).
+
+## Media from CI
+
+The `proof` job in projects set up by `atelier-init` records and posts on every PR. GitHub refuses media uploads from the built-in Actions token, even with `contents: write` (seen in this repository's CI, gh 2.106, December 2026), so by default the CI comment is the summary plus a link to the `atelier-proof` artifact. To get inline video and screenshots from CI, a maintainer can add a repository secret `ATELIER_PROOF_TOKEN` holding a token from an account with push access; the job uses it when present. This route has not been verified yet. Locally, the developer's own `gh` login with push access is the documented route in step 6.
 
 ## Done means
 

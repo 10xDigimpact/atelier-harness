@@ -12,8 +12,8 @@ on:
       - .github/workflows/pr-proof-publish.yml
 
 permissions:
-  contents: write        # attaching files needs push access
-  pull-requests: write
+  contents: read
+  pull-requests: write   # post the proof comment
 
 jobs:
   pr-proof-publish:
@@ -40,9 +40,11 @@ jobs:
           path: /tmp/atelier-pr-proof-test/trial-signup/
       - name: Publish to this PR
         env:
-          GH_TOKEN: ${{ github.token }}
+          # GitHub refuses media uploads from the built-in token, so without this secret the
+          # comment is the summary and a download link. See "Media from CI" in the skill.
+          GH_TOKEN: ${{ secrets.ATELIER_PROOF_TOKEN || github.token }}
         run: |
           gh --version | head -1
-          node skills/atelier-pr-proof/scripts/publish.mjs --strict \
+          node skills/atelier-pr-proof/scripts/publish.mjs \
             --artifact-url "${{ steps.upload.outputs.artifact-url }}" \
             /tmp/atelier-pr-proof-test/trial-signup
