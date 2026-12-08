@@ -1,0 +1,7 @@
+:root {
+  --bg: #f7f4ee;
+  --text: #1b1a17;
+  --accent: #1f5f4a;
+  --radius: 8px;
+  --motion-base: 200ms;
+}

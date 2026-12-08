@@ -26,10 +26,13 @@ Act as a front-end engineer and product designer with 20 years of SaaS, marketin
 3. **Tokens.** Read or write `docs/DESIGN.md` and the token file: palette checked for WCAG AA contrast, a type pairing (avoid defaulting to Inter, Arial or system fonts unless the brand calls for it), spacing scale, radius, shadows, motion durations. Every later screen uses these tokens.
 4. **Copy and structure first.** Real copy before layout. List each screen's states: empty, loading, error, success.
 5. **Build** from the project's component base themed by tokens. One page or flow at a time.
-6. **Render and check.** Run the app, then run the render check:
+6. **Scan the code.** Run the static detector on the files you changed:
+   `node <atelier>/skills/atelier-design/detector/detect.mjs --diff-base origin/main` (or pass files or folders).
+   It reads source, not pages, so it takes seconds. Errors: placeholder copy, images without alt text, focus outlines removed without a replacement. Warnings: hard-coded colours outside token files, purple-to-blue gradients, gradient text, default fonts, text under 12px, motion of 400ms or more, animations with no reduced-motion handling, z-index of 1000+, heavy `!important` use. Fix errors; fix warnings unless the brief explains them.
+7. **Render and check.** Run the app, then run the render check:
    `node <atelier>/skills/atelier-design/scripts/render-check.mjs --url http://localhost:3000` (or `--file page.html`).
    It screenshots the page at 375, 768 and 1440 px into `.atelier/screens/` and flags horizontal overflow, low contrast, tiny text, placeholder copy, missing alt text, broken images, unnamed buttons, small tap targets, gradient text, default fonts and console errors. Fix every error. Then **open and look at each screenshot yourself** against the brief and `reference/anti-patterns.md`; the script catches defects, not taste. Stress-test with long names, long lists and empty data. Repeat, up to three rounds. If Playwright isn't installed, install it (`npm i -D playwright && npx playwright install chromium`) or pass `--browser` with the path to an installed Chrome.
-7. **Critique and polish** (tier T1 and above). Critique against the brief as a demanding design lead would, then polish spacing, alignment, hierarchy and motion. Motion rules: ease-out for entrances, most UI motion under 300 ms, respect reduced motion, no animation on keyboard-driven actions.
+8. **Critique and polish** (tier T1 and above). Critique against the brief as a demanding design lead would, then polish spacing, alignment, hierarchy and motion. Motion rules: ease-out for entrances, most UI motion under 300 ms, respect reduced motion, no animation on keyboard-driven actions.
 
 ## Load only what you need
 
@@ -42,4 +45,4 @@ Act as a front-end engineer and product designer with 20 years of SaaS, marketin
 
 ## Done means
 
-The screen was rendered at three widths, passes the anti-pattern checklist, handles all states, and you would show it to a design director without apology.
+The detector shows no errors, the screen was rendered at three widths, passes the anti-pattern checklist, handles all states, and you would show it to a design director without apology.
