@@ -1,0 +1,47 @@
+name: Gallery entry
+description: Share a without/with comparison for one of the ten gallery briefs
+labels: [gallery, triage]
+body:
+  - type: dropdown
+    id: brief
+    attributes:
+      label: Brief
+      options:
+        - 01 SaaS landing page
+        - 02 Analytics dashboard
+        - 03 Mobile app screens
+        - 04 Portfolio
+        - 05 Docs site
+        - 06 Product page
+        - 07 Event page
+        - 08 Restaurant
+        - 09 Pricing page
+        - 10 Onboarding flow
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent, model and versions
+      placeholder: e.g. Claude Code 2.x, Claude Sonnet 5.5, Atelier v0.1.0
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Fair comparison
+      description: See the rules in gallery/README.md
+      options:
+        - label: Same agent, model and version for both runs, each in a fresh session
+          required: true
+        - label: The prompt was used word for word, with no extra design instructions
+          required: true
+        - label: Neither output was edited by hand
+          required: true
+        - label: Both runs were captured with render-check.mjs
+          required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What differed
+      description: Include anything the run without Atelier did better.
