@@ -5,6 +5,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Added
+- "Built by Digimpact Technologies" credit in the README and author URL in the Claude plugin manifest.
 - Repository foundation: README, MIT license, governance, contribution and AI policies.
 - Chat mode for every skill, so Atelier works in Claude chat and Cowork without a repository.
 - Guide for listing in the Claude plugin directory (`docs/claude-directory.md`).
