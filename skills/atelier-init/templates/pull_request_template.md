@@ -16,7 +16,8 @@
 
 ## Proof
 
-<!-- Video of the change running, screenshots at 375 / 768 / 1440 px, or test output for backend-only changes -->
+<!-- UI changes: add or update a storyboard in .atelier/storyboards/ and CI posts the video and screenshots as a comment (atelier-pr-proof).
+     Backend-only changes: paste the test output here. -->
 
 ## Affected areas
 
