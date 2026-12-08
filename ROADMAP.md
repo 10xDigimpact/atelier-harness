@@ -6,7 +6,7 @@ Built in public. Each phase ships as a release with a changelog.
 | --- | --- | --- | --- |
 | **v0.1** | Design by default | `atelier-design` with render-and-check loop, `atelier-init`, Claude Code / Codex / Cursor install verified, gallery of 10 builds | Built; gallery runs pending (#9) |
 | **v0.2** | Risk tiers | `atelier-router`, `RISK.md`, scope guard, design detector in CI, code-graph integration | Built (#13–#17); see open items |
-| **v0.3** | Proof in every PR | `atelier-pr-proof` (Playwright video + screenshots), PR template | Planned |
+| **v0.3** | Proof in every PR | `atelier-pr-proof` (Playwright video + screenshots), PR template | Built (#24–#26); inline media from CI needs a token (#27) |
 | **v0.4** | Reviewers | Tier-scaled reviewer agents in CI, evaluator with browser testing | Planned |
 | **v0.5** | Launch | `atelier-launch-video` (Remotion), `atelier-voice` with African English and Arabic profiles | Drafts of both skills exist |
 | **v1.0** | Stable | Adapters for 10+ agents, docs site, eval suite with cost per tier | Planned |
