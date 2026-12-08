@@ -16,7 +16,7 @@ and a marketing-ready launch video, in your market's accent, for every feature g
 
 </div>
 
-> **Status: v0.1 in development.** Skills marked *draft* are being built in public. Star and watch to follow along.
+> **Status: v0.2 in development.** Skills marked *beta* have deterministic checks tested in CI; *draft* skills are being built in public. Star and watch to follow along.
 
 ---
 
@@ -97,9 +97,10 @@ Anything listed in your `RISK.md` goes straight to T3. A task can be moved **up*
 
 | Skill | What it does | Status |
 | --- | --- | --- |
-| [`atelier-init`](skills/atelier-init/SKILL.md) | Sets up a project: AGENTS.md, PRODUCT.md, DESIGN.md, RISK.md, CI, PR template | draft |
-| [`atelier-router`](skills/atelier-router/SKILL.md) | Classifies each task into a tier and sets the process | draft |
-| [`atelier-design`](skills/atelier-design/SKILL.md) | The merged design layer with render-and-check loop | draft |
+| [`atelier-init`](skills/atelier-init/SKILL.md) | Sets up a project: AGENTS.md, PRODUCT.md, DESIGN.md, RISK.md, CI, PR template | beta |
+| [`atelier-router`](skills/atelier-router/SKILL.md) | Classifies each task into a tier and sets the process, with a deterministic classifier | beta |
+| [`atelier-scope-guard`](skills/atelier-scope-guard/SKILL.md) | Fails a change that touches files outside its plan | beta |
+| [`atelier-design`](skills/atelier-design/SKILL.md) | The merged design layer with render-and-check loop and a static detector | beta |
 | [`atelier-pr-proof`](skills/atelier-pr-proof/SKILL.md) | Records the feature in a real browser and attaches it to the PR | draft |
 | [`atelier-launch-video`](skills/atelier-launch-video/SKILL.md) | Script, footage, composition and cuts for a feature-group launch | draft |
 | [`atelier-voice`](skills/atelier-voice/SKILL.md) | Voiceover profiles across accents and languages | draft |

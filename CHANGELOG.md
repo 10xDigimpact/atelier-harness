@@ -16,6 +16,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `atelier-init` templates for `AGENTS.md`, `docs/PRODUCT.md`, `docs/DESIGN.md`, `RISK.md`, the PR template and a project CI workflow that runs tests and the render check. (#5)
 - Gallery: ten fixed briefs, rules for a fair without/with comparison, an entry template and a submission form. (#6)
 - Installer test for every supported agent on Linux and macOS, and Claude plugin validation in CI. (#7)
+- `atelier-router` classifier (`skills/atelier-router/scripts/classify.mjs`): sets the minimum tier from `RISK.md` and the changed files; tiers only go up. Impact-analysis guide for T2/T3 using a code graph or `git grep`. Tested in CI against 20 cases. (#13)
+- New skill `atelier-scope-guard`: compares the changed files with the plan's "Planned files" and fails on anything not planned or explained. Reads a plan file or the PR description. Tested in CI against 12 cases. (#14)
+- `atelier-design` static detector (`skills/atelier-design/detector/detect.mjs`): 12 source-code rules for placeholder copy, missing alt text, removed focus outlines, hard-coded colours, AI-style gradients, default fonts and more. Tested in CI against good and bad fixtures. (#15)
+- Claude Code hooks: after each edit, run the design detector on UI files and the scope guard against `.atelier/plan.md`, and show any errors to Claude. (#16)
+- Projects set up by `atelier-init` run the tier, scope guard (T2/T3) and design scan in CI; the PR template gains "Planned files" and "Unplanned files"; optional code-graph setup for large repositories. (#17)
 
 ### Changed
 - Commits no longer need a `Signed-off-by` line; the `dco` check is removed. Commit messages must instead explain what changed, why, and the checks run with their results. (#4)
