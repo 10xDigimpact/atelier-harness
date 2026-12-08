@@ -130,3 +130,11 @@ Contributions of every size are welcome: a voice profile, a design anti-pattern,
 ## License
 
 [MIT](LICENSE). Use it, fork it, ship with it.
+
+---
+
+<div align="center">
+
+Built by **[Digimpact Technologies](https://digimpact.tech)** in Lagos, for builders everywhere.
+
+</div>
