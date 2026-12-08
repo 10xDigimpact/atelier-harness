@@ -39,7 +39,7 @@ target_dir() {
   if [[ -n "$PROJECT" ]]; then
     case "$agent" in
       claude) echo "$PROJECT/.claude/skills" ;;
-      codex|antigravity) echo "$PROJECT/.agents/skills" ;;
+      codex|antigravity|cursor|gemini) echo "$PROJECT/.agents/skills" ;;
       copilot) echo "$PROJECT/.github/skills" ;;
       *) echo "" ;;
     esac
