@@ -116,6 +116,90 @@ jobs:
         if: env.BUILD_CMD != ''
         run: ${{ env.BUILD_CMD }}
 
+  # Plays the storyboards this PR adds or changes (.atelier/storyboards/*.json), then posts the
+  # video and screenshots on the PR. Fails if a story step fails or the page logs errors.
+  proof:
+    needs: tier
+    runs-on: ubuntu-latest
+    if: ${{ vars.ATELIER_SKIP_PROOF != 'true' }}
+    permissions:
+      contents: read
+      pull-requests: write   # post the proof comment
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Find storyboards
+        id: boards
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          changed=$(git diff --name-only --diff-filter=ACMR "origin/${{ github.base_ref }}...HEAD")
+          if [ "${{ vars.ATELIER_PROOF_ALL }}" = "true" ]; then
+            boards=$(ls .atelier/storyboards/*.json 2>/dev/null || true)
+          else
+            boards=$(echo "$changed" | grep -E '^\.atelier/storyboards/[^/]+\.json$' || true)
+          fi
+          ui=$(echo "$changed" | grep -E '\.(tsx|jsx|vue|svelte|astro|html|css|scss)$' || true)
+          if [ -z "$boards" ] && [ -n "$ui" ] && [ "${{ needs.tier.outputs.tier }}" != "T0" ]; then
+            echo "::warning::This PR changes UI files but adds or changes no storyboard in .atelier/storyboards/, so no proof was recorded."
+          fi
+          echo "list=$(echo $boards | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.boards.outputs.list != '' && env.SERVE_CMD != ''
+        with:
+          repository: 10xDigimpact/atelier-harness
+          ref: ${{ env.ATELIER_REF }}
+          path: .atelier/harness
+      - uses: actions/setup-node@v4
+        if: steps.boards.outputs.list != '' && env.SERVE_CMD != ''
+        with:
+          node-version: 22
+      - name: Install, build and serve
+        if: steps.boards.outputs.list != '' && env.SERVE_CMD != ''
+        run: |
+          ${{ env.INSTALL_CMD }}
+          if [ -n "${{ env.BUILD_CMD }}" ]; then ${{ env.BUILD_CMD }}; fi
+          (${{ env.SERVE_CMD }} > /tmp/serve.log 2>&1 &)
+          npx --yes wait-on --timeout 60000 "${{ env.SERVE_URL }}"
+      - name: Install Playwright and ffmpeg
+        if: steps.boards.outputs.list != '' && env.SERVE_CMD != ''
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Record
+        id: record
+        if: steps.boards.outputs.list != '' && env.SERVE_CMD != ''
+        run: |
+          status=0
+          for b in ${{ steps.boards.outputs.list }}; do
+            node .atelier/harness/skills/atelier-pr-proof/scripts/record.mjs \
+              --storyboard "$b" --url "${{ env.SERVE_URL }}" --out .atelier/recordings || status=1
+          done
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - name: Upload recordings
+        id: upload
+        if: always() && steps.record.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: atelier-proof
+          path: .atelier/recordings/
+      - name: Post proof on the PR
+        if: always() && steps.record.outcome != 'skipped' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          # GitHub refuses media uploads from the built-in token, so without this secret the
+          # comment is the summary and a download link (see "Media from CI" in atelier-pr-proof).
+          GH_TOKEN: ${{ secrets.ATELIER_PROOF_TOKEN || github.token }}
+        run: |
+          gh --version | head -1
+          node .atelier/harness/skills/atelier-pr-proof/scripts/publish.mjs \
+            --artifact-url "${{ steps.upload.outputs.artifact-url }}" .atelier/recordings/*
+      - name: Fail if a proof failed
+        if: steps.record.outputs.status == '1'
+        run: |
+          echo "A storyboard failed. The comment on the PR and the atelier-proof artifact show which step."
+          exit 1
+
   render-check:
     runs-on: ubuntu-latest
     if: ${{ vars.ATELIER_SKIP_RENDER != 'true' }}
