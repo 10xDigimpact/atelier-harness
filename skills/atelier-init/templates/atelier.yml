@@ -1,0 +1,83 @@
+# Atelier checks for this project. Installed by atelier-init.
+# Runs on every PR whichever coding agent (or person) wrote the change.
+# Adjust the commands in `env` to match this project.
+
+name: atelier
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  INSTALL_CMD: "{{INSTALL_CMD}}"      # e.g. npm ci
+  LINT_CMD: "{{LINT_CMD}}"            # e.g. npm run lint
+  TEST_CMD: "{{TEST_CMD}}"            # e.g. npm test
+  BUILD_CMD: "{{BUILD_CMD}}"          # e.g. npm run build
+  SERVE_CMD: "{{SERVE_CMD}}"          # e.g. npx serve -l 4173 dist   (leave empty if there is no UI)
+  SERVE_URL: "{{SERVE_URL}}"          # e.g. http://localhost:4173
+  PAGES: "{{PAGES}}"                  # space-separated paths to render-check, e.g. "/ /pricing"
+  ATELIER_REF: "main"                 # pin to a release tag, e.g. v0.1.0
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: ${{ env.INSTALL_CMD }}
+      - name: Lint
+        if: env.LINT_CMD != ''
+        run: ${{ env.LINT_CMD }}
+      - name: Test
+        if: env.TEST_CMD != ''
+        run: ${{ env.TEST_CMD }}
+      - name: Build
+        if: env.BUILD_CMD != ''
+        run: ${{ env.BUILD_CMD }}
+
+  render-check:
+    runs-on: ubuntu-latest
+    if: ${{ vars.ATELIER_SKIP_RENDER != 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: 10xDigimpact/atelier-harness
+          ref: ${{ env.ATELIER_REF }}
+          path: .atelier/harness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install, build and serve
+        if: env.SERVE_CMD != ''
+        run: |
+          ${{ env.INSTALL_CMD }}
+          if [ -n "${{ env.BUILD_CMD }}" ]; then ${{ env.BUILD_CMD }}; fi
+          (${{ env.SERVE_CMD }} > /tmp/serve.log 2>&1 &)
+          npx --yes wait-on --timeout 60000 "${{ env.SERVE_URL }}"
+      - name: Install Playwright
+        if: env.SERVE_CMD != ''
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Render check
+        if: env.SERVE_CMD != ''
+        run: |
+          status=0
+          for p in ${{ env.PAGES }}; do
+            name=$(echo "$p" | tr '/' '_' | sed 's/^_$/home/')
+            node .atelier/harness/skills/atelier-design/scripts/render-check.mjs \
+              --url "${{ env.SERVE_URL }}$p" --out ".atelier/screens/$name" || status=1
+          done
+          exit $status
+      - name: Upload screenshots
+        if: always() && env.SERVE_CMD != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: atelier-screens
+          path: .atelier/screens/

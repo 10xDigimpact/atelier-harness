@@ -5,7 +5,7 @@ description: Set up a project to use Atelier Harness. Use when the user says "ru
 
 # atelier-init
 
-Status: draft (v0.1)
+Status: v0.1
 
 Sets up the current repository so every later task runs through Atelier. Run once per project.
 
@@ -19,19 +19,25 @@ Ask in one message; if the user doesn't answer one, assume and say what you assu
 4. Which areas are critical? (Default: login and permissions, payments and billing, data migrations, public APIs, shared UI components.)
 5. Target markets and languages for launches (e.g. Nigeria and Kenya in English; Saudi Arabia in Arabic).
 
-## 2. Write these files
+## 2. Write these files from the templates
 
-| File | Contents |
-| --- | --- |
-| `AGENTS.md` | A short map, under 100 lines: what the product is, where things live, how to run, test and build, and "use the Atelier skills for every task". |
-| `CLAUDE.md` | One line: `@AGENTS.md` (so Claude Code reads the same file). |
-| `docs/PRODUCT.md` | Audience, problem, brand lane, voice, references, anti-references, target markets. |
-| `docs/DESIGN.md` | Design system: palette with contrast checked, type pairing, spacing scale, radius, shadows, motion durations, component base. Follow `atelier-design` step 3. |
-| `RISK.md` | Critical paths as globs with one line on why each matters. Anything matching goes to tier T3. |
-| `.github/pull_request_template.md` | Sections: what changed, tier, proof (video and screenshots), affected areas, rollback (T3). |
-| `.github/workflows/atelier.yml` | Runs the project's tests, lint and the design detector on every PR. |
+Copy each template from `templates/` (next to this file) and fill every `{{PLACEHOLDER}}` from the answers and from what you can read in the repository (package scripts, folder layout, existing styles).
 
-Do not commit secrets, personal preferences or generated files. Add `.atelier/cache/` and `.atelier/recordings/` to `.gitignore`.
+| Write to | From template | Notes |
+| --- | --- | --- |
+| `AGENTS.md` | `templates/AGENTS.md` | Under 100 lines. Fill commands from the repo's real scripts. |
+| `CLAUDE.md` | (none) | One line: `@AGENTS.md`, so Claude Code reads the same file. |
+| `docs/PRODUCT.md` | `templates/PRODUCT.md` | List anything you assumed under "Assumptions". |
+| `docs/DESIGN.md` | `templates/DESIGN.md` | Follow `atelier-design` step 3. Check every text/background pair for WCAG AA. If the project already has styles, record what exists before proposing changes. |
+| `RISK.md` | `templates/RISK.md` | Replace each glob with this repo's real paths; delete rows that don't apply. |
+| `.github/pull_request_template.md` | `templates/pull_request_template.md` | Merge with an existing template rather than overwrite it. |
+| `.github/workflows/atelier.yml` | `templates/atelier.yml` | Fill the `env` commands. Leave `SERVE_CMD` empty for projects with no UI. |
+
+If a file already exists, update it in place and keep what the team wrote.
+
+Add `.atelier/cache/`, `.atelier/recordings/` and `.atelier/screens/` to `.gitignore`. Never commit secrets, personal preferences or generated files.
+
+**Before moving on, search the written files for placeholders (the pattern `\{\{[A-Z0-9_]+\}\}`). None may remain.** GitHub's own `${{ ... }}` expressions in `atelier.yml` are not placeholders; leave them. If a value is unknown, write the best assumption and list it under "Assumptions" in `docs/PRODUCT.md`.
 
 ## In a chat app without a repository
 
@@ -39,4 +45,4 @@ Ask the same questions, then deliver the files from step 2 as downloads with a o
 
 ## 3. Open a setup PR
 
-Title: `chore: set up Atelier Harness`. Summarise each file in one line. Ask the user to review `RISK.md` closely, since it decides what gets full review.
+Title: `chore: set up Atelier Harness`. In the description, summarise each file in one line and list every assumption. Ask the user to review `RISK.md` closely, since it decides what gets full review.
