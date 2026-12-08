@@ -21,7 +21,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `atelier-design` static detector (`skills/atelier-design/detector/detect.mjs`): 12 source-code rules for placeholder copy, missing alt text, removed focus outlines, hard-coded colours, AI-style gradients, default fonts and more. Tested in CI against good and bad fixtures. (#15)
 - Claude Code hooks: after each edit, run the design detector on UI files and the scope guard against `.atelier/plan.md`, and show any errors to Claude. (#16)
 - Projects set up by `atelier-init` run the tier, scope guard (T2/T3) and design scan in CI; the PR template gains "Planned files" and "Unplanned files"; optional code-graph setup for large repositories. (#17)
+- `atelier-pr-proof` recorder (`skills/atelier-pr-proof/scripts/record.mjs`): plays a JSON storyboard in a real browser and saves a video with chapter titles and click highlights (WebM, plus H.264 MP4 and a GIF preview with ffmpeg), final screenshots at 375, 768 and 1440 px, and a summary. Fails when a step or expectation fails, the page logs an error or a request fails. Tested in CI. (#24)
+- `atelier-pr-proof` publisher (`scripts/publish.mjs`): posts one proof comment on the PR with the summary, an inline video and screenshots via `gh pr comment --attach`, replaces its earlier comment, and falls back to a summary with a download link when the upload is refused. Dogfooded on this repository's PRs. (#25)
+- Projects set up by `atelier-init` get a `proof` CI job that records changed storyboards in `.atelier/storyboards/` and posts the result on the PR; `atelier-init` writes a first storyboard. (#26)
 
 ### Changed
 - Commits no longer need a `Signed-off-by` line; the `dco` check is removed. Commit messages must instead explain what changed, why, and the checks run with their results. (#4)
 - `install.sh --project` now installs for Cursor and Gemini CLI into `.agents/skills/`. (#7)
+
+### Fixed
+- `atelier-pr-proof` no longer tells agents to run `gh pr create --attach`, which the CLI did not have when the skill was drafted. (#24)
