@@ -1,0 +1,9 @@
+{
+  "name": "trial-signup",
+  "pace": 300,
+  "chapters": [
+    { "title": "Open the landing page", "steps": [ { "goto": "/" }, { "expect": { "role": "heading", "name": "Close your books in a day, not a week." } } ] },
+    { "title": "Start a trial", "steps": [ { "click": { "role": "button", "name": "Start free trial" } }, { "fill": [ { "label": "Work email" }, "ada@example.com" ] }, { "select": [ { "label": "Team size" }, "11-50" ] } ] },
+    { "title": "Create the account", "steps": [ { "click": { "role": "button", "name": "Create account" } }, { "expect": { "text": "Welcome to Ledgerly, ada@example.com" } }, { "wait": 500 } ] }
+  ]
+}

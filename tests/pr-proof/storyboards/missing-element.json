@@ -1,0 +1,9 @@
+{
+  "name": "missing-element",
+  "pace": 100,
+  "chapters": [
+    { "title": "Open the landing page", "steps": [ { "goto": "/" } ] },
+    { "title": "Click a button that does not exist", "steps": [ { "click": { "role": "button", "name": "Book a demo" } } ] },
+    { "title": "Never reached", "steps": [ { "wait": 100 } ] }
+  ]
+}

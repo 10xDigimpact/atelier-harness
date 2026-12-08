@@ -1,0 +1,8 @@
+{
+  "name": "console-error",
+  "pace": 100,
+  "chapters": [
+    { "title": "Open the broken build", "steps": [ { "goto": "/?broken=1" } ] },
+    { "title": "Submit the form", "steps": [ { "click": "#start" }, { "fill": [ "#email", "ada@example.com" ] }, { "click": "button[type=submit]" }, { "wait": 300 } ] }
+  ]
+}
