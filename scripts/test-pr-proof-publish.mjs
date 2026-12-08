@@ -89,7 +89,7 @@ writeFileSync(join(bin, 'gh'), [
   `echo "$*" >> ${log}`,
   'case "$*" in',
   '  "pr comment --help") echo "  --attach strings   Upload a file"; exit 0 ;;',
-  '  *"--attach"*) echo "could not upload proof.mp4: attaching files requires write access to the repository" >&2; exit 1 ;;',
+  '  *"--attach"*) echo "could not upload /tmp/x/proof.mp4: attaching files requires write access to the repository no comment was posted" >&2; exit 1 ;;',
   `  "pr comment"*) prev=""; for a in "$@"; do [ "$prev" = "--body-file" ] && cp "$a" ${join(tmp, 'posted.md')}; prev="$a"; done; echo "https://github.com/o/r/pull/7#issuecomment-999"; exit 0 ;;`,
   '  "api --paginate"*) printf "111\\n999\\n"; exit 0 ;;',
   '  "api -X DELETE"*) exit 0 ;;',
@@ -103,7 +103,7 @@ const r3 = spawnSync(process.execPath, [pub, '--pr', '7', '--repo', 'o/r', '--ar
 const calls = readFileSync(log, 'utf8').split('\n').filter(Boolean);
 const posted = readFileSync(join(tmp, 'posted.md'), 'utf8');
 ok(r3.status === 0 && r3.stdout.includes('Posted proof summary (no media)'), `refused upload falls back to a summary comment (exit ${r3.status})`);
-ok(posted.includes('Media could not be attached here') && posted.includes('[download](https://example.com/run/9)') && !posted.includes('](/'), 'fallback comment explains why and links the files');
+ok(posted.includes('(could not upload proof.mp4: attaching files requires write access to the repository)') && posted.includes('[download](https://example.com/run/9)') && !posted.includes('](/'), 'fallback comment explains why and links the files');
 const postIdx = calls.findLastIndex(c => c.startsWith('pr comment 7') && !c.includes('--attach'));
 const delIdx = calls.findIndex(c => c.startsWith('api -X DELETE'));
 ok(calls.some(c => c === 'api -X DELETE repos/o/r/issues/comments/111') && !calls.some(c => c.endsWith('/999')), 'old proof comment deleted, new one kept');

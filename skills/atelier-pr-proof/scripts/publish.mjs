@@ -195,7 +195,8 @@ function main() {
   // without media so the PR still shows the result, and say where the files are.
   console.log(`::warning::Media not attached: ${mediaError}`);
   const { body: plain } = buildBody(proofs, { media: false, artifactUrl: args['artifact-url'] ?? null });
-  const why = `Media could not be attached here (${mediaError.replace(/\s+/g, ' ').slice(0, 160)}). ${args['artifact-url'] ? 'Use the download link above.' : 'See the CI run for the files.'} To attach media from CI, see "Media from CI" in atelier-pr-proof.`;
+  const reason = mediaError.replace(/\s*no comment was posted\.?/i, '').replace(/\/\S*\/([^/\s]+)/g, '$1').replace(/\s+/g, ' ').trim().slice(0, 160);
+  const why = `Media could not be attached here (${reason}). ${args['artifact-url'] ? 'Use the download link above.' : 'See the CI run for the files.'} To attach media from CI, see "Media from CI" in atelier-pr-proof.`;
   const summaryArgs = ghArgs.filter((a, i) => a !== '--attach' && ghArgs[i - 1] !== '--attach');
   try {
     const { url, removed } = post(summaryArgs, plain.replace('<sub>', `${why}\n\n<sub>`));
