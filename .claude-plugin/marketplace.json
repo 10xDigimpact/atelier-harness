@@ -1,6 +1,9 @@
 {
   "name": "atelier-harness",
-  "owner": { "name": "Jafar Alabi and Digimpact Technologies" },
+  "description": "Atelier Harness: from first commit to launch day. Award-grade UI by default, risk-tiered review, video proof in every PR, and launch videos in your market's accent.",
+  "owner": {
+    "name": "Jafar Alabi and Digimpact Technologies"
+  },
   "plugins": [
     {
       "name": "atelier-harness",

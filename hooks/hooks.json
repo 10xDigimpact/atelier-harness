@@ -1,0 +1,17 @@
+{
+  "description": "Atelier Harness: after each file edit, run the design detector on UI files and the scope guard against .atelier/plan.md. Silent when everything passes.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/adapters/claude-code/hooks/post-edit.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
