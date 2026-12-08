@@ -6,6 +6,7 @@ name: atelier
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]   # "edited" re-runs the scope guard when the PR description changes
 
 permissions:
   contents: read
@@ -21,6 +22,81 @@ env:
   ATELIER_REF: "main"                 # pin to a release tag, e.g. v0.1.0
 
 jobs:
+  # Sets the tier from RISK.md and the files changed. Later jobs read it.
+  tier:
+    runs-on: ubuntu-latest
+    outputs:
+      tier: ${{ steps.classify.outputs.tier }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: 10xDigimpact/atelier-harness
+          ref: ${{ env.ATELIER_REF }}
+          path: .atelier/harness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Classify
+        id: classify
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          node .atelier/harness/skills/atelier-router/scripts/classify.mjs \
+            --diff-base "origin/${{ github.base_ref }}" --json > /tmp/tier.json
+          tier=$(node -e "console.log(require('/tmp/tier.json').tier)")
+          echo "tier=$tier" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Atelier tier: $tier"
+            node -e "require('/tmp/tier.json').reasons.forEach(r => console.log('- ' + r))"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # T2 and T3 PRs must list their planned files; any other changed file must be explained.
+  scope:
+    needs: tier
+    if: needs.tier.outputs.tier == 'T2' || needs.tier.outputs.tier == 'T3'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: 10xDigimpact/atelier-harness
+          ref: ${{ env.ATELIER_REF }}
+          path: .atelier/harness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scope guard
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          node .atelier/harness/skills/atelier-scope-guard/scripts/scope-guard.mjs \
+            --pr-body --require-plan --diff-base "origin/${{ github.base_ref }}"
+
+  # Static design scan of the changed files. Errors fail; warnings are listed.
+  design-scan:
+    runs-on: ubuntu-latest
+    if: ${{ vars.ATELIER_SKIP_DESIGN_SCAN != 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: 10xDigimpact/atelier-harness
+          ref: ${{ env.ATELIER_REF }}
+          path: .atelier/harness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Design detector
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          node .atelier/harness/skills/atelier-design/detector/detect.mjs \
+            --diff-base "origin/${{ github.base_ref }}"
+
   checks:
     runs-on: ubuntu-latest
     steps:

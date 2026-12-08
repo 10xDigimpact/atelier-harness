@@ -1,11 +1,11 @@
 ---
 name: atelier-init
-description: Set up a project to use Atelier Harness. Use when the user says "run atelier-init", "set up Atelier", or starts a new product with Atelier. Writes AGENTS.md, docs/PRODUCT.md, docs/DESIGN.md, RISK.md, CI workflows and a PR template, then opens a setup PR.
+description: Set up a project to use Atelier Harness. Use when the user says "run atelier-init", "set up Atelier", or starts a new product with Atelier. Writes AGENTS.md, docs/PRODUCT.md, docs/DESIGN.md, RISK.md, CI workflows (tests, tier, scope guard, design scan, render check) and a PR template, then opens a setup PR.
 ---
 
 # atelier-init
 
-Status: v0.1
+Status: v0.2
 
 Sets up the current repository so every later task runs through Atelier. Run once per project.
 
@@ -31,13 +31,24 @@ Copy each template from `templates/` (next to this file) and fill every `{{PLACE
 | `docs/DESIGN.md` | `templates/DESIGN.md` | Follow `atelier-design` step 3. Check every text/background pair for WCAG AA. If the project already has styles, record what exists before proposing changes. |
 | `RISK.md` | `templates/RISK.md` | Replace each glob with this repo's real paths; delete rows that don't apply. |
 | `.github/pull_request_template.md` | `templates/pull_request_template.md` | Merge with an existing template rather than overwrite it. |
-| `.github/workflows/atelier.yml` | `templates/atelier.yml` | Fill the `env` commands. Leave `SERVE_CMD` empty for projects with no UI. |
+| `.github/workflows/atelier.yml` | `templates/atelier.yml` | Fill the `env` commands. Leave `SERVE_CMD` empty for projects with no UI. Jobs: `tier` (classifier), `scope` (T2+ only), `design-scan`, `checks`, `render-check`. |
 
 If a file already exists, update it in place and keep what the team wrote.
 
-Add `.atelier/cache/`, `.atelier/recordings/` and `.atelier/screens/` to `.gitignore`. Never commit secrets, personal preferences or generated files.
+Add `.atelier/cache/`, `.atelier/recordings/`, `.atelier/screens/`, `.atelier/harness/` and `.atelier/plan.md` to `.gitignore` (the plan is per task; its content goes into the PR description). Never commit secrets, personal preferences or generated files.
 
 **Before moving on, search the written files for placeholders (the pattern `\{\{[A-Z0-9_]+\}\}`). None may remain.** GitHub's own `${{ ... }}` expressions in `atelier.yml` are not placeholders; leave them. If a value is unknown, write the best assumption and list it under "Assumptions" in `docs/PRODUCT.md`.
+
+## 2b. Offer a code graph (optional, larger codebases)
+
+For repositories with more than about 1,000 source files, offer to set up a code graph so impact analysis (the impact-analysis reference in `atelier-router`) can ask "who calls this?" in one call instead of reading many files. One reported test of CodeGraph on a 10,000-file codebase used 64% fewer tokens and 81% fewer tool calls ([DEV](https://dev.to/hiroki-ii-ai/codegraph-the-tool-that-cut-my-claude-code-token-usage-by-64-2gee)).
+
+- Ask before installing anything; it is a per-developer tool, not a project dependency.
+- Follow the chosen tool's own install guide; don't guess commands or tool names.
+- Add its index folder to `.gitignore`.
+- Mention it in `AGENTS.md` under "Commands" with the command that rebuilds the index.
+
+Skip this step for small repositories, or if the user declines. Impact analysis falls back to `git grep`.
 
 ## In a chat app without a repository
 
@@ -46,3 +57,5 @@ Ask the same questions, then deliver the files from step 2 as downloads with a o
 ## 3. Open a setup PR
 
 Title: `chore: set up Atelier Harness`. In the description, summarise each file in one line and list every assumption. Ask the user to review `RISK.md` closely, since it decides what gets full review.
+
+Tell the user which jobs to mark as required in branch protection: `checks`, `design-scan` and `scope` (a job skipped by its condition reports success, so `scope` only blocks T2+ PRs; [GitHub Docs](https://docs.github.com/en/pull-requests/reference/status-checks)), plus `render-check` for projects with a UI.
