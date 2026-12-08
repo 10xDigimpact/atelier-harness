@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bad fixture</title>
+<style>
+  body { margin: 0; font-family: Inter, Arial, sans-serif; background: #ffffff; }
+  .hero { width: 1200px; padding: 2rem; }
+  .faint { color: #c8c8c8; }
+  .grad { background-image: linear-gradient(90deg, #7c3aed, #2563eb); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 3rem; }
+  .tiny { font-size: 10px; }
+  .icon-btn { width: 16px; height: 16px; border: 0; background: #333; }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <h1 class="grad">Supercharge your workflow</h1>
+    <p class="faint">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+    <p class="tiny">Feature 1 and Feature 2 are coming soon.</p>
+    <img src="missing-image.png">
+    <button class="icon-btn"></button>
+  </div>
+  <script>console.error('fixture: deliberate console error');</script>
+</body>
+</html>

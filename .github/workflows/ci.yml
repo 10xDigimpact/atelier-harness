@@ -19,6 +19,26 @@ jobs:
           node-version: 22
       - run: node scripts/validate-skills.mjs
 
+  render-check-selftest:
+    name: render-check-selftest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Good fixture passes
+        run: node skills/atelier-design/scripts/render-check.mjs --file tests/fixtures/render-check/good.html --out /tmp/rc-good
+      - name: Bad fixture fails
+        run: |
+          if node skills/atelier-design/scripts/render-check.mjs --file tests/fixtures/render-check/bad.html --out /tmp/rc-bad; then
+            echo "Expected the bad fixture to fail the render check"; exit 1
+          fi
+
   dco:
     name: dco
     if: github.event_name == 'pull_request'
