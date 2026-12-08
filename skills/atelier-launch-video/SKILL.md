@@ -5,22 +5,30 @@ description: Produce a marketing-ready B2B SaaS launch video for a finished feat
 
 # atelier-launch-video
 
-Status: draft (v0.5)
+Status: beta (v0.5)
 
-A launch video sells a feature group to customers. It is not a PR video.
+A launch video sells a feature group to customers. It is not a PR video. The video is code (a Remotion project) so it can be re-rendered for every market and whenever the product changes.
+
+**Licence check first.** Remotion is free for individuals and for organisations of up to 3 people; larger companies need a Remotion Company License ([Remotion licence](https://www.remotion.dev/docs/license/pricing)). Tell the user before step 4 if their team is larger.
 
 ## Steps
 
 1. **Launch brief.** From `docs/PRODUCT.md` and the feature group's specs: the customer pain, one main message, one call to action, target markets.
-2. **Script** (60 to 90 seconds): hook on the pain in the first 5 to 8 seconds → the product as the answer → short demo → key features, each as what it lets the customer do → call to action. Write it as spoken words.
-3. **Product footage.** Drive a staged demo account with realistic sample data using Playwright at 60 fps. Plan a smooth drawn cursor and zooms into each click from the script. Never show real client data.
-4. **Composition.** Build the video in code with Remotion. Use the colours, fonts and motion values from `docs/DESIGN.md`. Add animated type, UI callouts and before/after comparisons. Licensed music only.
-5. **Voiceover.** Use `atelier-voice` for each target market. Burn in captions for muted feeds.
-6. **Cuts.** Hero 60 to 90 s at 16:9; 30 s and 15 s cuts at 1:1 and 9:16; a thumbnail and three stills.
-7. **Review.** Render every cut, watch it, check captions and pronunciation, then hand it to a human for approval. Never publish automatically.
+2. **Script** (60 to 90 seconds): hook on the pain in the first 5 to 8 seconds → the product as the answer → short demo → key features, each as what it lets the customer do → call to action. Write it as spoken lines, one voice script per market (format in `atelier-voice`). Adapt for each market; don't translate.
+3. **Set up the project.** Copy `template/` (next to this file) to `launch/<feature-group>/` and run `npm ci` there. Write `launch.json`: brand colours and fonts from `docs/DESIGN.md`, and one scene per spoken line. Format: load `reference/launch-json.md`.
+4. **Product footage.** Record each demo with `atelier-pr-proof`'s recorder on a staged account with realistic sample data, at the viewport the scene needs, and copy the `.mp4` into `public/footage/`. Never show real client data. Use `zoom` in `launch.json` to push into the click that matters.
+5. **Voiceover.** For each market, generate the voice into the project: `synth.mjs --script ... --out launch/<feature-group>/public/voice/<market>` (`atelier-voice`). Scene lengths come from these timings, so every language fits its own narration.
+6. **Render:**
 
-Keep the Remotion project in `launch/<feature-group>/` so the video can be re-rendered when the product changes.
+   ```bash
+   cd launch/<feature-group> && node scripts/render.mjs --markets en-NG,ar-EG
+   ```
+
+   For each market: the hero at 16:9, each cut in `launch.json` (for example 30 s and 15 s) at 1:1 and 9:16, a thumbnail, three stills, captions, and `render-log.json` with the voice licence. It checks every video's size, length and audio track. Use `--browser <path>` to render with an installed Chrome. `npm run studio` opens Remotion Studio to adjust scenes by eye.
+7. **Review.** Watch every cut with sound and muted. Check captions, pronunciation of brand names, right-to-left layout for Arabic, and that nothing shows real customer data. Then hand it to a human for approval. **Never publish automatically.**
+
+Music must be licensed for commercial use; put the file in `public/` and set `music` in `launch.json`. Keep the project in `launch/<feature-group>/` so the video can be re-rendered when the product changes. `out/` and `node_modules/` stay out of git.
 
 ## In a chat app without a repository
 
-Do steps 1, 2 and 5's planning: deliver the launch brief, the script, a shot-by-shot storyboard and the voice plan per market. If code execution is available, also build the Remotion project and render a draft; otherwise hand over the files so the render can run later in a coding agent.
+Do steps 1 and 2 and plan step 5: deliver the launch brief, the scripts per market, the `launch.json` scene list and the voice plan. If code execution is available, also set up the template and render a draft with placeholder footage; otherwise hand over the files so the render can run later in a coding agent.

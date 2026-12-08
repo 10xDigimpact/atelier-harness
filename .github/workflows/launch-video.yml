@@ -1,0 +1,36 @@
+name: launch-video
+
+on:
+  pull_request:
+    paths:
+      - skills/atelier-launch-video/**
+      - scripts/test-launch-video.mjs
+      - .github/workflows/launch-video.yml
+  push:
+    branches: [main]
+    paths:
+      - skills/atelier-launch-video/**
+
+permissions:
+  contents: read
+
+jobs:
+  launch-video-selftest:
+    name: launch-video-selftest
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render the sample in English and Arabic
+        run: node scripts/test-launch-video.mjs --install --browser "$(command -v google-chrome || command -v google-chrome-stable)"
+      - name: Upload sample renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launch-video-sample
+          path: /tmp/atelier-launch-test/out/
