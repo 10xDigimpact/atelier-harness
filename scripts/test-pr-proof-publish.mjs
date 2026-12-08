@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+// Tests for the atelier-pr-proof publisher. No browser and no network: builds proof folders
+// in a temp directory and checks the comment body, the attachments and the CLI dry run.
+
+import { mkdirSync, writeFileSync, rmSync, readFileSync, chmodSync } from 'node:fs';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { loadProofs, buildBody, ghSupportsAttach, MARKER } from '../skills/atelier-pr-proof/scripts/publish.mjs';
+
+const root = new URL('..', import.meta.url).pathname;
+const tmp = '/tmp/atelier-publish-test';
+rmSync(tmp, { recursive: true, force: true });
+
+let pass = 0, fail = 0;
+const ok = (cond, msg) => { cond ? pass++ : fail++; console.log(`${cond ? '✓' : '✗'} ${msg}`); };
+
+function fakeProof(dir, { name = 'trial-signup', label = null, pass: p = true, bytes = 2000 } = {}) {
+  mkdirSync(dir, { recursive: true });
+  const files = ['proof.mp4', 'preview.gif', 'final-w375.png', 'final-w768.png', 'final-w1440.png'];
+  for (const f of files) writeFileSync(join(dir, f), Buffer.alloc(bytes, 1));
+  const proof = {
+    name, label, url: 'http://localhost:4173', recordedAt: '2026-12-08T21:00:00.000Z', viewport: { width: 1280, height: 800 },
+    chapters: [
+      { title: 'Open the landing page', startMs: 0, ok: true, error: null },
+      { title: 'Start a trial', startMs: 1500, ok: p, error: p ? null : 'click: Timeout 10000ms exceeded' },
+    ],
+    consoleErrors: p ? [] : ['signup failed: 500 from /api/trial'], pageErrors: [], failedRequests: [],
+    screenshots: [375, 768, 1440].map(w => ({ width: w, file: `final-w${w}.png` })),
+    video: 'proof.webm', mp4: 'proof.mp4', gif: 'preview.gif', durationMs: 6200, pass: p,
+  };
+  writeFileSync(join(dir, 'proof.json'), JSON.stringify(proof));
+  return dir;
+}
+
+// 1. Single proof
+const one = fakeProof(join(tmp, 'one', 'trial-signup'));
+const b1 = buildBody(loadProofs([one]));
+ok(b1.body.startsWith(MARKER), 'body starts with the marker used to replace old comments');
+ok(b1.body.includes('## ✅ Atelier proof') && b1.body.includes('#### Proof: trial-signup ✅'), 'overall and per-proof status');
+ok(b1.body.includes('| 0:01 | Start a trial | ✓ |') || b1.body.includes('| 0:02 | Start a trial | ✓ |'), 'chapter table from the recorder');
+ok(!b1.body.includes('Files: '), 'recorder file list left out');
+ok(b1.body.includes(`\n\n![](${join(one, 'proof.mp4')})\n\n`), 'video reference alone in its paragraph (renders as a player)');
+ok(['final-w375.png', 'final-w768.png', 'final-w1440.png'].every(f => b1.body.includes(`](${join(one, f)})`)), 'three screenshots referenced');
+ok(b1.attach.length === 4 && b1.attach.every(a => b1.body.includes(`(${a})`)), 'every attachment is referenced by the same path');
+
+// 2. Before and after
+const ba = join(tmp, 'ba', 'trial-signup');
+fakeProof(join(ba, 'before'), { label: 'before' }); fakeProof(join(ba, 'after'), { label: 'after' });
+const proofs = loadProofs([ba]);
+ok(proofs.map(p => p.proof.label).join(',') === 'before,after', 'before is ordered ahead of after');
+const b2 = buildBody(proofs);
+ok(b2.body.includes('| Before | After |') && b2.body.includes(`![before](${join(ba, 'before', 'preview.gif')})`) && b2.body.includes(`![after](${join(ba, 'after', 'preview.gif')})`), 'side-by-side GIFs');
+ok(b2.body.includes(`![](${join(ba, 'after', 'proof.mp4')})`) && !b2.body.includes(join(ba, 'before', 'proof.mp4')), 'video of the after run only');
+
+// 3. Over the size limit
+const b3 = buildBody(loadProofs([one]), { limits: { image: 1000, video: 1000 } });
+ok(b3.attach.length === 0 && b3.skipped.length === 4 && b3.body.includes("over GitHub's"), 'files over the limit are skipped and named');
+
+// 4. No media
+const b4 = buildBody(loadProofs([one]), { media: false, artifactUrl: 'https://example.com/run/1' });
+ok(b4.attach.length === 0 && !b4.body.includes('](/') && b4.body.includes('[download](https://example.com/run/1)'), 'summary-only body links to the artifact');
+
+// 5. Failing proof
+const bad = fakeProof(join(tmp, 'bad', 'trial-signup'), { pass: false });
+const b5 = buildBody(loadProofs([bad]));
+ok(b5.body.includes('## ❌ Atelier proof') && b5.body.includes('✗ click: Timeout') && b5.body.includes('signup failed'), 'failure, failed step and error shown');
+
+// 6. Bad input
+let threw = false; try { mkdirSync(join(tmp, 'empty'), { recursive: true }); loadProofs([join(tmp, 'empty')]); } catch { threw = true; }
+ok(threw, 'folder with no proof.json is rejected');
+
+// 7. CLI dry run
+const r = spawnSync(process.execPath, [join(root, 'skills/atelier-pr-proof/scripts/publish.mjs'), '--dry-run', '--pr', '7', '--repo', 'o/r', one], { encoding: 'utf8' });
+ok(r.status === 0 && r.stdout.includes('gh pr comment 7 --repo o/r --body-file <body.md> --attach'), `dry run prints the gh command (exit ${r.status})`);
+const r2 = spawnSync(process.execPath, [join(root, 'skills/atelier-pr-proof/scripts/publish.mjs'), '--dry-run', join(tmp, 'empty')], { encoding: 'utf8' });
+ok(r2.status === 2, `bad folder exits 2 (exit ${r2.status})`);
+
+// 8. CLI capability check
+ok(ghSupportsAttach(() => '  --attach strings   Upload a file') === true, 'detects --attach in gh help');
+ok(ghSupportsAttach(() => '  -b, --body string') === false, 'older gh without --attach detected');
+ok(ghSupportsAttach(() => { throw new Error('gh not found'); }) === false, 'missing gh treated as no attach');
+
+// 9. Upload refused (as GitHub does for the built-in Actions token): falls back to a summary comment,
+//    and replaces the earlier proof comment only after the new one is posted. Uses a fake gh.
+const bin = join(tmp, 'bin'); mkdirSync(bin, { recursive: true });
+const log = join(tmp, 'gh.log');
+writeFileSync(join(bin, 'gh'), [
+  '#!/bin/sh',
+  `echo "$*" >> ${log}`,
+  'case "$*" in',
+  '  "pr comment --help") echo "  --attach strings   Upload a file"; exit 0 ;;',
+  '  *"--attach"*) echo "could not upload /tmp/x/proof.mp4: attaching files requires write access to the repository no comment was posted" >&2; exit 1 ;;',
+  `  "pr comment"*) prev=""; for a in "$@"; do [ "$prev" = "--body-file" ] && cp "$a" ${join(tmp, 'posted.md')}; prev="$a"; done; echo "https://github.com/o/r/pull/7#issuecomment-999"; exit 0 ;;`,
+  '  "api --paginate"*) printf "111\\n999\\n"; exit 0 ;;',
+  '  "api -X DELETE"*) exit 0 ;;',
+  'esac',
+  'exit 3',
+].join('\n') + '\n');
+chmodSync(join(bin, 'gh'), 0o755);
+const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+const pub = join(root, 'skills/atelier-pr-proof/scripts/publish.mjs');
+const r3 = spawnSync(process.execPath, [pub, '--pr', '7', '--repo', 'o/r', '--artifact-url', 'https://example.com/run/9', one], { encoding: 'utf8', env });
+const calls = readFileSync(log, 'utf8').split('\n').filter(Boolean);
+const posted = readFileSync(join(tmp, 'posted.md'), 'utf8');
+ok(r3.status === 0 && r3.stdout.includes('Posted proof summary (no media)'), `refused upload falls back to a summary comment (exit ${r3.status})`);
+ok(posted.includes('(could not upload proof.mp4: attaching files requires write access to the repository)') && posted.includes('[download](https://example.com/run/9)') && !posted.includes('](/'), 'fallback comment explains why and links the files');
+const postIdx = calls.findLastIndex(c => c.startsWith('pr comment 7') && !c.includes('--attach'));
+const delIdx = calls.findIndex(c => c.startsWith('api -X DELETE'));
+ok(calls.some(c => c === 'api -X DELETE repos/o/r/issues/comments/111') && !calls.some(c => c.endsWith('/999')), 'old proof comment deleted, new one kept');
+ok(postIdx >= 0 && delIdx > postIdx, 'old comment deleted only after the new one posted');
+const r4 = spawnSync(process.execPath, [pub, '--strict', '--pr', '7', '--repo', 'o/r', one], { encoding: 'utf8', env });
+ok(r4.status === 1, `--strict fails when media was not attached (exit ${r4.status})`);
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

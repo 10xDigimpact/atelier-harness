@@ -1,0 +1,50 @@
+# Dogfood: when a PR changes atelier-pr-proof, record the sample storyboard and post
+# the proof comment on that PR, the way projects will. Skipped for PRs from forks,
+# whose token can't comment or upload.
+name: pr-proof-publish
+
+on:
+  pull_request:
+    paths:
+      - skills/atelier-pr-proof/**
+      - tests/pr-proof/**
+      - scripts/test-pr-proof*.mjs
+      - .github/workflows/pr-proof-publish.yml
+
+permissions:
+  contents: read
+  pull-requests: write   # post the proof comment
+
+jobs:
+  pr-proof-publish:
+    name: pr-proof-publish
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and ffmpeg
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Record the sample storyboard
+        run: node scripts/test-pr-proof.mjs
+      - name: Upload recordings
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: atelier-proof
+          path: /tmp/atelier-pr-proof-test/trial-signup/
+      - name: Publish to this PR
+        env:
+          # GitHub refuses media uploads from the built-in token, so without this secret the
+          # comment is the summary and a download link. See "Media from CI" in the skill.
+          GH_TOKEN: ${{ secrets.ATELIER_PROOF_TOKEN || github.token }}
+        run: |
+          gh --version | head -1
+          node skills/atelier-pr-proof/scripts/publish.mjs \
+            --artifact-url "${{ steps.upload.outputs.artifact-url }}" \
+            /tmp/atelier-pr-proof-test/trial-signup
