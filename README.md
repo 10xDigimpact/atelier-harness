@@ -16,7 +16,7 @@ and a marketing-ready launch video, in your market's accent, for every feature g
 
 </div>
 
-> **Status: v0.3 in development.** Skills marked *beta* have deterministic checks tested in CI; *draft* skills are being built in public. Star and watch to follow along.
+> **Status: v0.5 in development.** Skills marked *beta* have deterministic checks tested in CI; *draft* skills are being built in public. Star and watch to follow along.
 
 ---
 
@@ -79,9 +79,11 @@ It asks about five questions (product, audience, brand feel, references, critica
 request ─► atelier-router ─► tier T0 / T1 / T2 / T3
                                │
           atelier-design ◄─────┤  every UI: brief → tokens → build → render → check → polish
-          checks + reviewers ◄─┤  scaled to the tier
+          atelier-scope-guard ◄┤  T2+: only the planned files change
+          atelier-evaluate ◄───┤  T2+: acceptance criteria checked in a real browser
+          atelier-review ◄─────┤  reviewers scaled to the tier, deterministic gate
           atelier-pr-proof ◄───┤  video + screenshots on the PR
-          atelier-launch-video ◄┘  when a feature group is marked launch-ready
+          atelier-launch-video ◄┘  when a feature group is launch-ready, voiced per market (atelier-voice)
 ```
 
 | Tier | Typical work | What runs |
@@ -102,8 +104,10 @@ Anything listed in your `RISK.md` goes straight to T3. A task can be moved **up*
 | [`atelier-scope-guard`](skills/atelier-scope-guard/SKILL.md) | Fails a change that touches files outside its plan | beta |
 | [`atelier-design`](skills/atelier-design/SKILL.md) | The merged design layer with render-and-check loop and a static detector | beta |
 | [`atelier-pr-proof`](skills/atelier-pr-proof/SKILL.md) | Plays a storyboard in a real browser, records video and screenshots, and posts them on the PR | beta |
-| [`atelier-launch-video`](skills/atelier-launch-video/SKILL.md) | Script, footage, composition and cuts for a feature-group launch | draft |
-| [`atelier-voice`](skills/atelier-voice/SKILL.md) | Voiceover profiles across accents and languages | draft |
+| [`atelier-review`](skills/atelier-review/SKILL.md) | Reviewers scaled to the tier, and a deterministic gate on their findings | beta |
+| [`atelier-evaluate`](skills/atelier-evaluate/SKILL.md) | Checks the plan's acceptance criteria by using the product in a browser | beta |
+| [`atelier-launch-video`](skills/atelier-launch-video/SKILL.md) | Remotion template: hero and cuts per market, timed to the voiceover | beta |
+| [`atelier-voice`](skills/atelier-voice/SKILL.md) | Voiceover profiles for African English and Arabic markets, and a narration generator | beta |
 
 ## Works with your agent
 
