@@ -30,7 +30,7 @@ Model classes map to whatever your agent offers: **fast** is the smallest capabl
 
 ## 2. Run each reviewer
 
-For each reviewer in the plan, load its lens from `reference/lenses/<lens>.md` and review with **fresh context**: a subagent if your agent supports them, otherwise a new session. The reviewer gets the diff, the PR description, the plan and the project's `AGENTS.md`, `RISK.md` and `docs/DESIGN.md`. It must not see the conversation that wrote the code, so it can't inherit the author's assumptions.
+For each reviewer in the plan, load its lens file from the `reference/lenses/` folder (for example `reference/lenses/correctness.md`) and review with **fresh context**: a subagent if your agent supports them, otherwise a new session. The reviewer gets the diff, the PR description, the plan and the project's `AGENTS.md`, `RISK.md` and `docs/DESIGN.md`. It must not see the conversation that wrote the code, so it can't inherit the author's assumptions.
 
 Each reviewer writes `.atelier/review/<lens>.json` in the format in `reference/findings.md` (load it before writing). Rules for every lens:
 
