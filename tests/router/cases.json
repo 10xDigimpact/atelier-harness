@@ -1,0 +1,22 @@
+[
+  { "name": "RISK.md deep glob", "files": ["src/core/ledger/post.ts"], "expect": "T3" },
+  { "name": "RISK.md folder glob", "files": ["packages/ui/src/primitives/Button.tsx"], "expect": "T3" },
+  { "name": "RISK.md single-level glob", "files": ["api/public/orders.ts"], "expect": "T3" },
+  { "name": "single-level glob doesn't match deeper", "files": ["api/public/v2/orders.ts"], "expect": "T2" },
+  { "name": "migration folder", "files": ["db/migrations/20261208_add_users.sql"], "expect": "T3" },
+  { "name": "auth folder", "files": ["src/auth/session.ts"], "expect": "T3" },
+  { "name": "payments file name", "files": ["src/lib/paystack-client.ts"], "expect": "T3" },
+  { "name": "CI workflow", "files": [".github/workflows/deploy.yml"], "expect": "T3" },
+  { "name": "env file", "files": [".env.production"], "expect": "T3" },
+  { "name": "dependency change", "files": ["package.json", "package-lock.json"], "expect": "T2" },
+  { "name": "feature code", "files": ["src/features/reports/Chart.tsx", "src/features/reports/useReport.ts"], "expect": "T2" },
+  { "name": "docs only", "files": ["README.md", "docs/setup.md"], "expect": "T1" },
+  { "name": "styles and tests only", "files": ["src/styles/theme.css", "src/features/reports/Chart.test.tsx"], "expect": "T1" },
+  { "name": "translations only", "files": ["src/locales/fr.json"], "expect": "T1" },
+  { "name": "no files", "files": [], "expect": "T0" },
+  { "name": "prototype with no files", "files": [], "prototype": true, "expect": "T0" },
+  { "name": "min-tier floor holds", "files": ["README.md"], "minTier": "T3", "expect": "T3" },
+  { "name": "min-tier never lowers", "files": ["src/auth/login.ts"], "minTier": "T1", "expect": "T3" },
+  { "name": "word 'author' is not auth", "files": ["src/components/AuthorCard.tsx"], "expect": "T2" },
+  { "name": "'billingAddress' field file is payments", "files": ["src/forms/billing-address.tsx"], "expect": "T3" }
+]
