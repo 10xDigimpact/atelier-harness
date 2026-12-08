@@ -31,7 +31,13 @@ Reviewers should be able to watch the change before reading the code. The record
    `<atelier>` is where Atelier is installed (in a Claude Code plugin, `${CLAUDE_PLUGIN_ROOT}`). Output goes to `.atelier/recordings/<feature>/`: `proof.webm`, `proof.mp4` and `preview.gif` (when ffmpeg is installed), `final-w375.png`, `final-w768.png`, `final-w1440.png`, `proof.json` and `proof.md`.
 4. **If it fails,** read the failed chapter in the output. Fix the code if the app is wrong; fix the storyboard only if the story itself was wrong. Never delete a failing step to get a pass. Exit codes: `0` pass, `1` a step failed or errors were logged, `2` could not run.
 5. **Look at the result.** Open `final-w375.png` and one frame of the video. Check the state is the one the feature promises, at every width.
-6. **Attach to the PR.** With GitHub CLI 2.99 or later, `gh pr comment <n> --attach <file>` uploads images and videos into the comment ([GitHub Changelog](https://github.blog/changelog/2026-09-01-github-cli-media-in-issues-pull-requests-and-comments)); you need push access to the repository ([GitHub Docs](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli)). Attach `proof.mp4` and `final-w375.png`, and use `proof.md` as the comment body. With an older CLI, or on another host, paste `proof.md` and drag the files into the PR in the browser.
+6. **Attach to the PR:**
+
+   ```bash
+   node <atelier>/skills/atelier-pr-proof/scripts/publish.mjs --pr <n> .atelier/recordings/<feature>
+   ```
+
+   It posts one comment with the summary, the video as an inline player and the three screenshots, and replaces its own earlier proof comment on later runs. For a before/after pair, pass the feature folder; it shows the two GIFs side by side. It needs GitHub CLI 2.99 or later, which added `--attach` for images and videos ([GitHub Changelog](https://github.blog/changelog/2026-09-01-github-cli-media-in-issues-pull-requests-and-comments)), and push access to the repository ([GitHub Docs](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli)). Files over GitHub's 10 MB limit are left out and named. With an older CLI it posts the summary only; drag the files into the PR in the browser. Use `--dry-run` to see the comment first. On another host, paste `proof.md` and upload the files there.
 7. **Describe** in the PR body: what the video shows, the tier, and (T3) the affected areas you checked.
 
 Commit the storyboard with the change. Recordings stay out of git (`.atelier/recordings/` is ignored).
