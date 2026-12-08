@@ -5,25 +5,41 @@ description: Prove a change works by recording it running in a real browser and 
 
 # atelier-pr-proof
 
-Status: draft (v0.3)
+Status: beta (v0.3)
 
-Reviewers should be able to watch the change before reading the code.
+Reviewers should be able to watch the change before reading the code. The recorder plays a short storyboard in a real browser and saves a video with chapter titles, screenshots at three widths, and a summary for the PR. It fails if a step fails, the page logs an error, or a request fails.
 
 ## When
 
-- Any PR that changes UI or a user-visible flow: record a video.
-- Changes to an existing flow: record before (on the base branch) and after.
-- Backend-only or docs-only changes: skip the video; attach test output instead.
+| Change | Proof |
+| --- | --- |
+| New or changed UI, or a user-visible flow | Storyboard and recording |
+| Change to an existing flow (T2+) | Record the same storyboard on the base branch (`--label before`) and on yours (`--label after`) |
+| Backend only, docs only, T0 | Skip the video; paste test output in the PR |
 
 ## Steps
 
-1. **Storyboard.** From the plan, list the user steps to show: one chapter per step, 30 to 90 seconds total, realistic sample data. Never real customer data.
-2. **Run the app** locally or on the preview deployment.
-3. **Record** with Playwright's video recording (for example `playwright-cli video-start`, with chapter titles and action callouts), or `shot-scraper video` with a YAML storyboard.
-4. **Screenshots** of the final state at 375, 768 and 1440 px.
-5. **Attach** to the PR. On GitHub.com: `gh pr create --attach <file>` or `gh pr comment <n> --attach <file>`. Elsewhere, upload to the project's storage and link it.
-6. **Describe** in the PR body: what the video shows, the tier, and (tier T3) the affected areas you checked.
+1. **Storyboard.** From the plan, write the user steps to show into `.atelier/storyboards/<feature>.json`. One chapter per step a user would recognise; 30 to 90 seconds in total; realistic sample data such as `ada@example.com`. Never real customer data, real names or secrets. Format and examples: load `reference/storyboard.md`.
+2. **Run the app** locally or use the preview deployment. Note the base URL.
+3. **Record:**
+
+   ```bash
+   node <atelier>/skills/atelier-pr-proof/scripts/record.mjs \
+     --storyboard .atelier/storyboards/<feature>.json --url http://localhost:4173
+   ```
+
+   `<atelier>` is where Atelier is installed (in a Claude Code plugin, `${CLAUDE_PLUGIN_ROOT}`). Output goes to `.atelier/recordings/<feature>/`: `proof.webm`, `proof.mp4` and `preview.gif` (when ffmpeg is installed), `final-w375.png`, `final-w768.png`, `final-w1440.png`, `proof.json` and `proof.md`.
+4. **If it fails,** read the failed chapter in the output. Fix the code if the app is wrong; fix the storyboard only if the story itself was wrong. Never delete a failing step to get a pass. Exit codes: `0` pass, `1` a step failed or errors were logged, `2` could not run.
+5. **Look at the result.** Open `final-w375.png` and one frame of the video. Check the state is the one the feature promises, at every width.
+6. **Attach to the PR.** With GitHub CLI 2.99 or later, `gh pr comment <n> --attach <file>` uploads images and videos into the comment ([GitHub Changelog](https://github.blog/changelog/2026-09-01-github-cli-media-in-issues-pull-requests-and-comments)); you need push access to the repository ([GitHub Docs](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli)). Attach `proof.mp4` and `final-w375.png`, and use `proof.md` as the comment body. With an older CLI, or on another host, paste `proof.md` and drag the files into the PR in the browser.
+7. **Describe** in the PR body: what the video shows, the tier, and (T3) the affected areas you checked.
+
+Commit the storyboard with the change. Recordings stay out of git (`.atelier/recordings/` is ignored).
 
 ## Done means
 
-The PR shows the feature working, at three widths, with no console errors during the recording.
+`record.mjs` exits 0, the PR shows the feature working at three widths, and the video plays with no console errors, failed requests or failed steps.
+
+## In a chat app without a repository
+
+Write the storyboard JSON for the user, explain where to save it, and give the one-line record command. If the chat can run code and reach the app's URL, run it and show the screenshots.
