@@ -123,8 +123,8 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ vars.ATELIER_SKIP_PROOF != 'true' }}
     permissions:
-      contents: write        # attaching files to the PR comment needs push access
-      pull-requests: write
+      contents: read
+      pull-requests: write   # post the proof comment
     steps:
       - uses: actions/checkout@v4
         with:
@@ -187,8 +187,11 @@ jobs:
       - name: Post proof on the PR
         if: always() && steps.record.outcome != 'skipped' && github.event.pull_request.head.repo.full_name == github.repository
         env:
-          GH_TOKEN: ${{ github.token }}
+          # GitHub refuses media uploads from the built-in token, so without this secret the
+          # comment is the summary and a download link (see "Media from CI" in atelier-pr-proof).
+          GH_TOKEN: ${{ secrets.ATELIER_PROOF_TOKEN || github.token }}
         run: |
+          gh --version | head -1
           node .atelier/harness/skills/atelier-pr-proof/scripts/publish.mjs \
             --artifact-url "${{ steps.upload.outputs.artifact-url }}" .atelier/recordings/*
       - name: Fail if a proof failed
