@@ -11,6 +11,7 @@ This project uses [Atelier Harness](https://github.com/10xDigimpact/atelier-harn
 1. Run `atelier-router` first. It sets the tier (T0–T3) from `RISK.md` and the shape of the change, and the tier decides the process.
 2. Any user interface work follows `atelier-design`, using `docs/PRODUCT.md` and `docs/DESIGN.md`. Render and check before calling it done.
 3. Any PR that changes what a user sees includes proof from `atelier-pr-proof`.
+4. For T2 and T3, write the plan to `.atelier/plan.md` with a "Planned files" list before editing, and copy it into the PR description. `atelier-scope-guard` checks every changed file against it, locally and in CI.
 
 ## Commands
 

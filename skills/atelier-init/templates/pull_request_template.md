@@ -6,6 +6,14 @@
 
 <!-- T0 / T1 / T2 / T3, and the one-line reason from atelier-router -->
 
+## Planned files
+
+<!-- T2+: one path or glob per line, e.g. - `src/billing/**`. CI fails if a changed file is neither here nor under "Unplanned files". -->
+
+## Unplanned files
+
+<!-- Any changed file not in the plan, with one line on why: - `src/lib/date.ts`: shared helper the fix needed -->
+
 ## Proof
 
 <!-- Video of the change running, screenshots at 375 / 768 / 1440 px, or test output for backend-only changes -->
@@ -22,4 +30,4 @@
 
 - [ ] Tests, lint and build pass
 - [ ] Render check passes (UI changes)
-- [ ] No files changed outside the plan, or each one is explained above
+- [ ] Every changed file is under "Planned files" or explained under "Unplanned files" (checked by CI for T2+)
