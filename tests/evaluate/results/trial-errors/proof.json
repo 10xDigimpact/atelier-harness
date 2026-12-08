@@ -1,0 +1,1 @@
+{ "name": "trial-errors", "pass": true, "chapters": [ { "title": "Bad email", "ok": true, "error": null }, { "title": "Mobile layout", "ok": true, "error": null } ] }

@@ -1,0 +1,8 @@
+{
+  "name": "trial-errors",
+  "viewport": { "width": 375, "height": 800 },
+  "chapters": [
+    { "title": "Bad email", "covers": ["AC2"], "steps": [ { "goto": "/" }, { "click": "#start" }, { "fill": [ "#email", "ada.example.com" ] } ] },
+    { "title": "Mobile layout", "covers": ["AC4", "AC7"], "steps": [ { "goto": "/" }, { "expect": { "role": "heading" } } ] }
+  ]
+}
