@@ -14,14 +14,33 @@ Thanks for helping. Atelier is mostly Markdown skills plus small scripts, so mos
 
 1. Open an issue or comment on one first for anything bigger than a typo, so work isn't duplicated.
 2. Fork, branch from `main`, and keep the PR to one change.
-3. Sign off every commit (`git commit -s`). This is the [Developer Certificate of Origin](https://developercertificate.org): you confirm you have the right to submit the work.
+3. Write a full commit message for every commit (see below). Only submit work you have the right to contribute under the MIT license.
 4. Run `node scripts/validate-skills.mjs` before pushing.
 5. Fill in the PR template, including which AI tools you used (see [AI_POLICY.md](AI_POLICY.md)).
 6. Respond to review comments yourself.
 
+## Commit messages
+
+Every commit explains itself, so a reviewer can follow the history without opening the PR:
+
+```text
+Short summary in the imperative (under 72 characters)
+
+What changed
+- Each file or behaviour added, changed or removed.
+
+Why
+- The problem it solves or the purpose it serves.
+
+Checks
+- Every check you ran and its result, e.g. "validate-skills: all 6 skills valid".
+```
+
+No `Signed-off-by` or other trailer lines are needed.
+
 ## What gets reviewed how
 
-Every PR needs green checks (skill validation and signed-off commits) and approval from the code owner, @jafaralabi. Maintainers may review first to help. See [GOVERNANCE.md](GOVERNANCE.md) for the full policy.
+Every PR needs green checks and approval from the code owner, @jafaralabi. Maintainers may review first to help. See [GOVERNANCE.md](GOVERNANCE.md) for the full policy.
 
 ## Skill guidelines
 
