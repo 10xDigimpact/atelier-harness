@@ -37,7 +37,7 @@ Atelier fixes both, and it keeps costs down by spending agent effort only where 
 | Launch | Manual | Launch video, every social cut, voiceover in the market's accent |
 | Agents | Tied to one tool | Any tool that reads Agent Skills |
 
-<!-- GALLERY: same prompt, without vs with Atelier -->
+**See the difference:** the [gallery](gallery/README.md) runs ten fixed briefs twice with the same agent and model, without and with Atelier, and publishes both results unedited.
 
 ## Install
 
