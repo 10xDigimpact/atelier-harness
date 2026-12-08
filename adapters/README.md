@@ -22,6 +22,12 @@ Installed with the plugin from `hooks/hooks.json`. After every `Write`, `Edit` o
 
 It is silent when everything passes. Detector errors or an unplanned file exit with code 2, which shows the message to Claude so it fixes the problem straight away. Warnings never block. Hooks only run when Atelier is installed as a Claude Code plugin, not when the skills are copied in with `install.sh`; CI runs the same checks either way.
 
+## Reviewers in CI
+
+The `review` job that `atelier-init` installs plans the review with `atelier-review`, runs the reviewers with the [Claude Code GitHub Action](https://code.claude.com/docs/en/github-actions) (`anthropics/claude-code-action@v1`) when the `ANTHROPIC_API_KEY` secret is set, and gates on the findings. The reviewers in CI can read the repository and run `git diff`, `git log` and `git show`, but not the project's code or tests; locally, reviewers can run code and should put the result in their evidence.
+
+The gate itself is agent-neutral: any agent can write the findings files (format in `atelier-review`), and `review-gate.mjs` decides. T3's second-model slot needs a reviewer from another model family; CI skips it with a notice unless the repository variable `ATELIER_SECOND_MODEL` is `true` and a step that writes `.atelier/review/correctness-second.json` is added. Other agents' CI actions can be added here as they are verified.
+
 ## Adding an agent
 
 1. Confirm where it reads skills and project instructions, with a link to its docs.

@@ -10,6 +10,11 @@
 
 <!-- T2+: one path or glob per line, e.g. - `src/billing/**`. CI fails if a changed file is neither here nor under "Unplanned files". -->
 
+## Acceptance criteria
+
+<!-- T2+: what a user or caller can observe when this works, one per line: - AC1: A visitor can start a trial without a card.
+     Storyboard chapters name the criteria they check ("covers": ["AC1"]); CI fails if one isn't covered or fails (atelier-evaluate). -->
+
 ## Unplanned files
 
 <!-- Any changed file not in the plan, with one line on why: - `src/lib/date.ts`: shared helper the fix needed -->
@@ -32,3 +37,5 @@
 - [ ] Tests, lint and build pass
 - [ ] Render check passes (UI changes)
 - [ ] Every changed file is under "Planned files" or explained under "Unplanned files" (checked by CI for T2+)
+- [ ] Every acceptance criterion is covered by a passing storyboard (checked by CI for T2+)
+- [ ] Review gate passes, or each blocking finding is fixed or answered (atelier-review)

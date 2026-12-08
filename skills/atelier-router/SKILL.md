@@ -5,7 +5,7 @@ description: Decide how much process a coding task needs. Use at the start of ev
 
 # atelier-router
 
-Status: v0.2
+Status: v0.3
 
 Spend effort where the risk is. Classify first, then follow the tier's process.
 
@@ -42,9 +42,9 @@ Raise the tier if these point higher than the classifier's floor. If unsure, cho
 | Tier | Process |
 | --- | --- |
 | T0 | Build with `atelier-design`. Screenshots at three widths. No reviewers. |
-| T1 | Build, run checks, one fast review pass. `atelier-pr-proof` if the UI changed. |
-| T2 | Short written plan with planned files, build, checks, evaluator once at the end, full review, `atelier-pr-proof`. |
-| T3 | Plan with an impact analysis (load `reference/impact-analysis.md`) listing every affected caller, test and screen, and the planned files; build in milestones with an evaluator after each; deep review across models plus security review; `atelier-pr-proof` per flow; feature flag and rollback step; human sign-off. |
+| T1 | Build, run checks, one fast review pass (`atelier-review`). `atelier-pr-proof` if the UI changed. |
+| T2 | Short written plan with planned files and acceptance criteria, build, checks, evaluator once at the end (`atelier-evaluate`), full review (`atelier-review`), `atelier-pr-proof`. |
+| T3 | Plan with an impact analysis (load `reference/impact-analysis.md`) listing every affected caller, test and screen, and the planned files; acceptance criteria; build in milestones with an evaluator after each (`atelier-evaluate`); deep review across models plus security review (`atelier-review`); `atelier-pr-proof` per flow; feature flag and rollback step; human sign-off. |
 
 ## 5. Escalate, never downgrade
 

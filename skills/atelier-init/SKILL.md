@@ -5,7 +5,7 @@ description: Set up a project to use Atelier Harness. Use when the user says "ru
 
 # atelier-init
 
-Status: v0.3
+Status: v0.4
 
 Sets up the current repository so every later task runs through Atelier. Run once per project.
 
@@ -31,7 +31,7 @@ Copy each template from `templates/` (next to this file) and fill every `{{PLACE
 | `docs/DESIGN.md` | `templates/DESIGN.md` | Follow `atelier-design` step 3. Check every text/background pair for WCAG AA. If the project already has styles, record what exists before proposing changes. |
 | `RISK.md` | `templates/RISK.md` | Replace each glob with this repo's real paths; delete rows that don't apply. |
 | `.github/pull_request_template.md` | `templates/pull_request_template.md` | Merge with an existing template rather than overwrite it. |
-| `.github/workflows/atelier.yml` | `templates/atelier.yml` | Fill the `env` commands. Leave `SERVE_CMD` empty for projects with no UI. Jobs: `tier` (classifier), `scope` (T2+ only), `design-scan`, `checks`, `proof` (records changed storyboards and posts them on the PR), `render-check`. |
+| `.github/workflows/atelier.yml` | `templates/atelier.yml` | Fill the `env` commands. Leave `SERVE_CMD` empty for projects with no UI. Jobs: `tier` (classifier), `scope` (T2+ only), `design-scan`, `checks`, `proof` (records changed storyboards, posts them on the PR, and checks acceptance coverage for T2+), `review` (reviewers scaled to the tier, then the gate), `render-check`. |
 
 If a file already exists, update it in place and keep what the team wrote.
 
@@ -60,4 +60,4 @@ Ask the same questions, then deliver the files from step 2 as downloads with a o
 
 Title: `chore: set up Atelier Harness`. In the description, summarise each file in one line and list every assumption. Ask the user to review `RISK.md` closely, since it decides what gets full review.
 
-Tell the user which jobs to mark as required in branch protection: `checks`, `design-scan`, `proof` and `scope` (a job skipped by its condition reports success, so `scope` only blocks T2+ PRs; [GitHub Docs](https://docs.github.com/en/pull-requests/reference/status-checks)), plus `render-check` for projects with a UI. With the built-in Actions token the `proof` comment is a summary with a download link, because GitHub refuses media uploads from that token; the "Media from CI" section of `atelier-pr-proof` explains the optional `ATELIER_PROOF_TOKEN` secret.
+Tell the user which jobs to mark as required in branch protection: `checks`, `design-scan`, `proof`, `review` and `scope` (a job skipped by its condition reports success, so `scope` only blocks T2+ PRs; [GitHub Docs](https://docs.github.com/en/pull-requests/reference/status-checks)), plus `render-check` for projects with a UI. With the built-in Actions token the `proof` comment is a summary with a download link, because GitHub refuses media uploads from that token; the "Media from CI" section of `atelier-pr-proof` explains the optional `ATELIER_PROOF_TOKEN` secret. The `review` job runs AI reviewers only when the `ANTHROPIC_API_KEY` secret is set ([Claude Code GitHub Actions](https://code.claude.com/docs/en/github-actions)); without it the job passes with a notice, and reviews happen locally with `atelier-review`. Repository variables tune it: `ATELIER_REVIEW_MODEL`, `ATELIER_REVIEW_MAX_TURNS` (default 40), `ATELIER_SECOND_MODEL`, `ATELIER_REQUIRE_CRITERIA`, and `ATELIER_SKIP_REVIEW` to turn it off.

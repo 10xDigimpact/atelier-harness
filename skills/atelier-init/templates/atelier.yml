@@ -129,6 +129,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: 10xDigimpact/atelier-harness
+          ref: ${{ env.ATELIER_REF }}
+          path: .atelier/harness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Find storyboards
         id: boards
         run: |
@@ -139,21 +147,18 @@ jobs:
           else
             boards=$(echo "$changed" | grep -E '^\.atelier/storyboards/[^/]+\.json$' || true)
           fi
+          # T2+: also play every storyboard that covers an acceptance criterion in the PR description.
+          if [ "${{ needs.tier.outputs.tier }}" = "T2" ] || [ "${{ needs.tier.outputs.tier }}" = "T3" ]; then
+            acc=$(node .atelier/harness/skills/atelier-evaluate/scripts/coverage.mjs --pr-body --allow-missing \
+                    --storyboards .atelier/storyboards --json 2>/dev/null \
+                  | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s);console.log([...new Set(r.rows.flatMap(x=>x.chapters.map(c=>".atelier/storyboards/"+c.file)))].join("\n"))}catch{}})' || true)
+            boards=$(printf '%s\n%s\n' "$boards" "$acc" | grep . | sort -u || true)
+          fi
           ui=$(echo "$changed" | grep -E '\.(tsx|jsx|vue|svelte|astro|html|css|scss)$' || true)
           if [ -z "$boards" ] && [ -n "$ui" ] && [ "${{ needs.tier.outputs.tier }}" != "T0" ]; then
             echo "::warning::This PR changes UI files but adds or changes no storyboard in .atelier/storyboards/, so no proof was recorded."
           fi
           echo "list=$(echo $boards | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-        if: steps.boards.outputs.list != '' && env.SERVE_CMD != ''
-        with:
-          repository: 10xDigimpact/atelier-harness
-          ref: ${{ env.ATELIER_REF }}
-          path: .atelier/harness
-      - uses: actions/setup-node@v4
-        if: steps.boards.outputs.list != '' && env.SERVE_CMD != ''
-        with:
-          node-version: 22
       - name: Install, build and serve
         if: steps.boards.outputs.list != '' && env.SERVE_CMD != ''
         run: |
@@ -194,11 +199,101 @@ jobs:
           gh --version | head -1
           node .atelier/harness/skills/atelier-pr-proof/scripts/publish.mjs \
             --artifact-url "${{ steps.upload.outputs.artifact-url }}" .atelier/recordings/*
+      # T2+: every acceptance criterion in the PR description must be covered by a storyboard
+      # chapter with an expect step, and that chapter must pass (atelier-evaluate).
+      - name: Acceptance coverage
+        id: coverage
+        if: always() && (needs.tier.outputs.tier == 'T2' || needs.tier.outputs.tier == 'T3') && env.SERVE_CMD != ''
+        run: |
+          allow=""
+          if [ "${{ vars.ATELIER_REQUIRE_CRITERIA }}" = "false" ]; then allow="--allow-missing"; fi
+          set +e
+          node .atelier/harness/skills/atelier-evaluate/scripts/coverage.mjs --pr-body $allow \
+            --storyboards .atelier/storyboards --results .atelier/recordings > /tmp/coverage.txt 2>&1
+          code=$?
+          set -e
+          cat /tmp/coverage.txt
+          { echo "### Acceptance coverage"; cat /tmp/coverage.txt; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
       - name: Fail if a proof failed
         if: steps.record.outputs.status == '1'
         run: |
           echo "A storyboard failed. The comment on the PR and the atelier-proof artifact show which step."
           exit 1
+
+  # Reviewers scaled to the tier (atelier-review). The plan decides which lenses run; Claude
+  # reviews in CI when the ANTHROPIC_API_KEY secret is set; the gate decides what blocks.
+  review:
+    needs: tier
+    if: ${{ vars.ATELIER_SKIP_REVIEW != 'true' && needs.tier.outputs.tier != 'T0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write   # post the review summary
+      id-token: write        # used by claude-code-action's GitHub App authentication
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: 10xDigimpact/atelier-harness
+          ref: ${{ env.ATELIER_REF }}
+          path: .atelier/harness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Plan the review
+        id: plan
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          mkdir -p .atelier/review
+          node .atelier/harness/skills/atelier-review/scripts/review-plan.mjs --tier "${{ needs.tier.outputs.tier }}" \
+            --diff-base "origin/${{ github.base_ref }}" --json > .atelier/review-plan.json
+          # claude-code-action runs Claude only. Unless a second model family is set up, drop the
+          # T3 second-model slot and say so; a human signs off on T3 anyway.
+          if [ "${{ vars.ATELIER_SECOND_MODEL }}" != "true" ]; then
+            node -e 'const f=".atelier/review-plan.json",fs=require("fs"),p=JSON.parse(fs.readFileSync(f));const n=p.reviewers.length;p.reviewers=p.reviewers.filter(r=>r.model!=="second-model");if(p.reviewers.length<n)console.log("::notice::T3 second-model review skipped: no second model family set up (ATELIER_SECOND_MODEL).");fs.writeFileSync(f,JSON.stringify(p))'
+          fi
+          node .atelier/harness/skills/atelier-review/scripts/review-plan.mjs --tier "${{ needs.tier.outputs.tier }}" \
+            --diff-base "origin/${{ github.base_ref }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "count=$(node -p 'require("./.atelier/review-plan.json").reviewers.length')" >> "$GITHUB_OUTPUT"
+          echo "lenses=$(node -p 'require("./.atelier/review-plan.json").reviewers.map(r=>r.lens+":"+r.model).join(" ")')" >> "$GITHUB_OUTPUT"
+      - name: No API key
+        if: steps.plan.outputs.count != '0' && env.HAS_KEY != 'true'
+        run: echo "::notice::Reviewers planned (${{ steps.plan.outputs.lenses }}) but the ANTHROPIC_API_KEY secret is not set, so no AI review ran. Run atelier-review locally, or add the secret."
+      - name: Review with Claude
+        if: steps.plan.outputs.count != '0' && env.HAS_KEY == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Review pull request #${{ github.event.pull_request.number }} with the atelier-review skill.
+            Read .atelier/harness/skills/atelier-review/SKILL.md and .atelier/harness/skills/atelier-review/reference/findings.md first.
+            The review plan is .atelier/review-plan.json. The diff is `git diff origin/${{ github.base_ref }}...HEAD`.
+            For each reviewer in the plan, use a separate subagent that reads its lens file in
+            .atelier/harness/skills/atelier-review/reference/lenses/ and writes .atelier/review/<lens>.json
+            (for the second correctness slot, .atelier/review/correctness-second.json) with "lens" and "slot" set.
+            Reviewers read the diff, AGENTS.md, RISK.md, docs/DESIGN.md and the PR description. Quote code as evidence.
+            Write only under .atelier/review/. Do not post comments; a later step posts the summary.
+          claude_args: >-
+            --max-turns ${{ vars.ATELIER_REVIEW_MAX_TURNS || '40' }}
+            ${{ vars.ATELIER_REVIEW_MODEL && format('--model {0}', vars.ATELIER_REVIEW_MODEL) || '' }}
+            --allowedTools "Read,Write,Glob,Grep,Task,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+      - name: Gate
+        if: steps.plan.outputs.count != '0' && env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node .atelier/harness/skills/atelier-review/scripts/review-gate.mjs --plan .atelier/review-plan.json \
+            --out /tmp/review.md ${{ github.event.pull_request.head.repo.full_name == github.repository && format('--post --pr {0}', github.event.pull_request.number) || '' }} \
+            .atelier/review/*.json
+      - name: Review summary
+        if: always() && steps.plan.outputs.count != '0' && env.HAS_KEY == 'true'
+        run: cat /tmp/review.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 
   render-check:
     runs-on: ubuntu-latest
