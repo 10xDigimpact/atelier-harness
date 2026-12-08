@@ -38,25 +38,3 @@ jobs:
           if node skills/atelier-design/scripts/render-check.mjs --file tests/fixtures/render-check/bad.html --out /tmp/rc-bad; then
             echo "Expected the bad fixture to fail the render check"; exit 1
           fi
-
-  dco:
-    name: dco
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Check every commit is signed off
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          missing=0
-          for sha in $(git rev-list "$BASE..$HEAD"); do
-            if ! git log -1 --format=%B "$sha" | grep -q '^Signed-off-by: '; then
-              echo "Commit $sha is missing a Signed-off-by line (use git commit -s)"
-              missing=1
-            fi
-          done
-          exit $missing

@@ -13,7 +13,8 @@ Atelier Harness: agent skills (`skills/`), per-agent adapters (`adapters/`), an 
 - Skills must be agent-neutral. Anything specific to one tool goes in `adapters/<agent>/`.
 - Every quality gate must also exist as a CI check, so it applies whichever agent a team uses.
 - Cite a source for every external fact or number.
-- Run `node scripts/validate-skills.mjs` before committing. Sign off commits with `git commit -s`.
+- Run `node scripts/validate-skills.mjs` before committing.
+- Write full commit messages: a one-line summary, then what was added or changed, why, and every check you ran with its result. No sign-off or other trailer lines.
 - One change per PR. Follow `.github/PULL_REQUEST_TEMPLATE.md`.
 
 ## Map

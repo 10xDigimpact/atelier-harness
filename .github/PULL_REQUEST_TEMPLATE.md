@@ -23,6 +23,6 @@
 ## Checklist
 
 - [ ] `node scripts/validate-skills.mjs` passes
-- [ ] Commits are signed off (`git commit -s`)
+- [ ] Each commit message explains what changed, why, and the checks run with their results
 - [ ] Sources linked for any external facts or numbers
 - [ ] CHANGELOG.md updated under "Unreleased"

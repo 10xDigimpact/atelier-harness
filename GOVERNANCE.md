@@ -16,7 +16,7 @@
 
 Every pull request needs:
 
-1. All required checks green: skill validation and signed-off commits (DCO).
+1. All required checks green.
 2. Approval from the code owner, @jafaralabi. His approval alone is enough to merge any PR, including core and governance files.
 
 Maintainers review PRs and leave approvals or change requests to help the code owner decide. Automated AI reviews are advisory.
