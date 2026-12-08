@@ -1,0 +1,10 @@
+body { font-family: Inter, sans-serif; color: #333333; }
+.title { background: linear-gradient(90deg, #7c3aed, #2563eb); -webkit-background-clip: text; background-clip: text; }
+.button:focus { outline: none; }
+.note { font-size: 10px; }
+.modal { z-index: 99999; }
+.panel { transition: all 800ms ease; }
+.a { color: red !important; } .b { color: red !important; } .c { color: red !important; }
+.d { color: red !important; } .e { color: red !important; } .f { color: red !important; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
