@@ -1,0 +1,15 @@
+id: en-NG-test-female
+language: en
+accent: Nigerian English
+markets: [NG]
+tone: warm
+gender: female
+providers:
+  - provider: azure
+    voice: en-NG-EzinneNeural
+  - provider: elevenlabs
+    voice: test-voice-id
+    model: eleven_multilingual_v2
+approved_by: test-listener
+approved_on: 2026-12-01
+licence: test fixture

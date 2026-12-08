@@ -1,0 +1,13 @@
+id: en-KE-warm-female
+language: en
+accent: Kenyan English
+markets: [KE, UG, RW]
+tone: warm, clear
+gender: female
+providers:
+  - provider: azure
+    voice: en-KE-AsiliaNeural
+approved_by: null
+approved_on: null
+licence: Azure prebuilt neural voice; check current Azure terms for commercial use
+notes: Starter profile for East Africa. Get native approval before first launch.

@@ -1,0 +1,9 @@
+{
+  "profile": "en-NG-test-female",
+  "pauseMs": 300,
+  "lines": [
+    { "id": "hook", "text": "Month-end shouldn't take a week & a weekend." },
+    { "id": "answer", "text": "Ledgerly closes your books in a day, with Paystack payments matched for you.", "pauseAfterMs": 600 },
+    { "id": "cta", "text": "Built with Atelier Harness. Try Atelier today." }
+  ]
+}

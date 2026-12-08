@@ -5,24 +5,39 @@ description: Choose and produce voiceover for launch videos across accents and l
 
 # atelier-voice
 
-Status: draft (v0.5)
+Status: beta (v0.5)
 
-Each launch can render several voice versions from the same video. Pick a profile per market from `profiles/`, or add one.
+Each launch can render several voice versions from the same video. Pick a profile per market from `profiles/`, or add one. `scripts/synth.mjs` turns a script into narration, cue timings for the video, captions and a licence log.
 
 ## Choose the profile
 
 | Market | Default approach |
 | --- | --- |
-| Nigeria | Nigerian English voice (Azure en-NG, ElevenLabs library, or Spitch) |
-| Kenya, Tanzania | East African English (Azure en-KE or en-TZ) |
-| South Africa | South African English (Azure en-ZA) |
-| Ghana | Ghanaian English from a voice library; test before first use |
-| North Africa (English) | Designed or library voice; native listener must approve |
-| Saudi Arabia, UAE, Qatar | Gulf Arabic |
-| Egypt and wide Arab reach | Egyptian Arabic |
-| Formal pan-Arab B2B | Modern Standard Arabic |
+| Nigeria | `en-NG-warm-female`, `en-NG-confident-male` (Azure en-NG) |
+| Kenya, Uganda, Rwanda | `en-KE-warm-female` (Azure en-KE) |
+| Tanzania | `en-TZ-steady-male` (Azure en-TZ) |
+| South Africa, Botswana, Namibia | `en-ZA-bright-female` (Azure en-ZA) |
+| Ghana | `en-GH-warm-female`: no provider has a Ghanaian English locale; choose a library or recorded voice first |
+| North Africa (English) | `en-MA-north-africa-female`: same; choose a voice and get a listener from the market to approve it |
+| Saudi Arabia, Kuwait, Bahrain | `ar-SA-gulf-male` (Gulf Arabic) |
+| UAE, Qatar, Oman | `ar-AE-gulf-female` (Gulf Arabic) |
+| Egypt and wide Arab reach | `ar-EG-friendly-female` (Egyptian Arabic) |
+| Morocco | `ar-MA-clear-male` (Moroccan Arabic) |
+| Formal pan-Arab B2B | `ar-MSA-formal-male` (Modern Standard Arabic) |
 
-Provider keys come from environment variables, never from files in the repo.
+The Azure voices named in the profiles are in Azure's language list ([Microsoft Learn](https://learn.microsoft.com/en-my/AZURE/ai-services/speech-service/language-support)). List profiles with `node scripts/profiles.mjs --list`, or `--market NG` for one market.
+
+## Generate
+
+```bash
+node <atelier>/skills/atelier-voice/scripts/synth.mjs --script launch/<group>/voice/en-NG.json --out launch/<group>/voice/out/en-NG
+```
+
+Script format and pronunciation dictionary: load `reference/voice-script.md`. Output: `voice.mp3`, one MP3 per line, `cues.json` (each line's start and end, and the text direction), `captions.vtt` and `captions.srt`, and `render-log.json` (profile, provider, voice, licence, approval). `atelier-launch-video` reads `cues.json` to time the scenes. Use `--dry-run` to see the requests first.
+
+It uses the first provider in the profile that has credentials: Azure through its text-to-speech REST API ([Microsoft Learn](https://learn.microsoft.com/en-za/Azure/ai-services/speech-service/rest-text-to-speech)) at 48 kHz MP3, or ElevenLabs ([API reference](https://elevenlabs.io/docs/api-reference/text-to-speech/convert)). It refuses profiles no native speaker has approved unless you pass `--allow-experimental`, which is for drafts only.
+
+Provider keys come from environment variables (`AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`, or `ELEVENLABS_API_KEY`), never from files in the repo.
 
 ## Rules
 

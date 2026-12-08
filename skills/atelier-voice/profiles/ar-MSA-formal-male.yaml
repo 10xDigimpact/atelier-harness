@@ -1,0 +1,13 @@
+id: ar-MSA-formal-male
+language: ar
+accent: Modern Standard Arabic
+markets: [SA, AE, QA, EG, JO, MA]
+tone: formal, authoritative
+gender: male
+providers:
+  - provider: azure
+    voice: ar-SA-HamedNeural
+approved_by: null
+approved_on: null
+licence: Azure prebuilt neural voice; check current Azure terms for commercial use
+notes: Azure has no separate Modern Standard Arabic locale; this uses a Saudi voice reading a fully vowelled MSA script. Native approval required.

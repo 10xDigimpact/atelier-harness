@@ -1,0 +1,7 @@
+{
+  "profile": "ar-EG-test-female",
+  "lines": [
+    { "id": "hook", "text": "إقفال الحسابات مش لازم ياخد أسبوع." },
+    { "id": "cta", "text": "جرّب Ledgerly النهارده." }
+  ]
+}
