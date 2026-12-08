@@ -1,0 +1,56 @@
+[
+  {
+    "name": "all files planned",
+    "plan": "## Plan\n\n### Planned files\n- `src/reports/**`\n- `src/routes/reports.ts`\n",
+    "files": ["src/reports/Chart.tsx", "src/reports/data/query.ts", "src/routes/reports.ts"],
+    "expectUnexplained": []
+  },
+  {
+    "name": "extra file flagged",
+    "plan": "## Planned files\n- `src/reports/**`\n",
+    "files": ["src/reports/Chart.tsx", "src/auth/session.ts"],
+    "expectUnexplained": ["src/auth/session.ts"]
+  },
+  {
+    "name": "extra file explained",
+    "plan": "## Planned files\n- `src/reports/**`\n\n## Unplanned files\n- `src/lib/date.ts`: fixed a timezone bug the report exposed\n",
+    "files": ["src/reports/Chart.tsx", "src/lib/date.ts"],
+    "expectUnexplained": []
+  },
+  {
+    "name": "lockfile, changelog and .atelier always allowed",
+    "plan": "## Planned files\n- `package.json`\n",
+    "files": ["package.json", "package-lock.json", "CHANGELOG.md", ".atelier/plan.md"],
+    "expectUnexplained": []
+  },
+  {
+    "name": "Unplanned heading before Planned heading is not mistaken for it",
+    "plan": "## Unplanned files\n- `docs/x.md`: typo\n\n## Planned files\n- `src/a.ts`\n",
+    "files": ["src/a.ts", "docs/x.md", "src/b.ts"],
+    "expectUnexplained": ["src/b.ts"]
+  },
+  {
+    "name": "bare folder entry covers its contents",
+    "plan": "## Planned files\n- src/settings/\n",
+    "files": ["src/settings/Profile.tsx", "src/settings/index.ts"],
+    "expectUnexplained": []
+  },
+  {
+    "name": "single-star glob stays in one folder",
+    "plan": "## Planned files\n- `src/pages/*.tsx`\n",
+    "files": ["src/pages/home.tsx", "src/pages/admin/users.tsx"],
+    "expectUnexplained": ["src/pages/admin/users.tsx"]
+  },
+  {
+    "name": "brace glob",
+    "plan": "## Planned files\n- `src/{api,web}/orders.ts`\n",
+    "files": ["src/api/orders.ts", "src/web/orders.ts", "src/cli/orders.ts"],
+    "expectUnexplained": ["src/cli/orders.ts"]
+  },
+  {
+    "name": "no plan section",
+    "plan": "Just a description with no plan.",
+    "files": ["src/a.ts"],
+    "expectPlanFound": false
+  }
+]
