@@ -1,0 +1,57 @@
+---
+name: atelier-pr-proof
+description: Prove a change works by recording it running in a real browser and attaching the video and screenshots to the pull request. Use before opening or updating any PR that changes what a user sees.
+---
+
+> **Directory edition.** This copy of `atelier-pr-proof` has the instructions and references only. The scripts, templates and Claude Code hook it mentions come with the full install: see [Getting started](https://10xdigimpact.github.io/atelier-harness/docs/getting-started.html). Without them, do those steps by hand, or follow the chat-app section of this skill.
+
+# atelier-pr-proof
+
+Status: stable (v1.0)
+
+Reviewers should be able to watch the change before reading the code. The recorder plays a short storyboard in a real browser and saves a video with chapter titles, screenshots at three widths, and a summary for the PR. It fails if a step fails, the page logs an error, or a request fails.
+
+## When
+
+| Change | Proof |
+| --- | --- |
+| New or changed UI, or a user-visible flow | Storyboard and recording |
+| Change to an existing flow (T2+) | Record the same storyboard on the base branch (`--label before`) and on yours (`--label after`) |
+| Backend only, docs only, T0 | Skip the video; paste test output in the PR |
+
+## Steps
+
+1. **Storyboard.** From the plan, write the user steps to show into `.atelier/storyboards/<feature>.json`. One chapter per step a user would recognise; 30 to 90 seconds in total; realistic sample data such as `ada@example.com`. Never real customer data, real names or secrets. Format and examples: load `reference/storyboard.md`.
+2. **Run the app** locally or use the preview deployment. Note the base URL.
+3. **Record:**
+
+   ```bash
+   node <atelier>/skills/atelier-pr-proof/scripts/record.mjs \
+     --storyboard .atelier/storyboards/<feature>.json --url http://localhost:4173
+   ```
+
+   `<atelier>` is where Atelier is installed (in a Claude Code plugin, `${CLAUDE_PLUGIN_ROOT}`). Output goes to `.atelier/recordings/<feature>/`: `proof.webm`, `proof.mp4` and `preview.gif` (when ffmpeg is installed), `final-w375.png`, `final-w768.png`, `final-w1440.png`, `proof.json` and `proof.md`.
+4. **If it fails,** read the failed chapter in the output. Fix the code if the app is wrong; fix the storyboard only if the story itself was wrong. Never delete a failing step to get a pass. Exit codes: `0` pass, `1` a step failed or errors were logged, `2` could not run.
+5. **Look at the result.** Open `final-w375.png` and one frame of the video. Check the state is the one the feature promises, at every width.
+6. **Attach to the PR:**
+
+   ```bash
+   node <atelier>/skills/atelier-pr-proof/scripts/publish.mjs --pr <n> .atelier/recordings/<feature>
+   ```
+
+   It posts one comment with the summary, the video as an inline player and the three screenshots, and replaces its own earlier proof comment on later runs. For a before/after pair, pass the feature folder; it shows the two GIFs side by side. It needs GitHub CLI 2.99 or later, which added `--attach` for images and videos ([GitHub Changelog](https://github.blog/changelog/2026-09-01-github-cli-media-in-issues-pull-requests-and-comments)), and push access to the repository ([GitHub Docs](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli)). Files over GitHub's 10 MB limit are left out and named. If the CLI is older or GitHub refuses the upload, it posts the summary only; drag the files into the PR in the browser. Use `--dry-run` to see the comment first. On another host, paste `proof.md` and upload the files there.
+7. **Describe** in the PR body: what the video shows, the tier, and (T3) the affected areas you checked.
+
+Commit the storyboard with the change. Recordings stay out of git (`.atelier/recordings/` is ignored).
+
+## Media from CI
+
+The `proof` job in projects set up by `atelier-init` records and posts on every PR. GitHub refuses media uploads from the built-in Actions token, even with `contents: write` (seen in this repository's CI, gh 2.106, December 2026), so by default the CI comment is the summary plus a link to the `atelier-proof` artifact. To get inline video and screenshots from CI, a maintainer can add a repository secret `ATELIER_PROOF_TOKEN` holding a token from an account with push access; the job uses it when present. This route has not been verified yet. Locally, the developer's own `gh` login with push access is the documented route in step 6.
+
+## Done means
+
+`record.mjs` exits 0, the PR shows the feature working at three widths, and the video plays with no console errors, failed requests or failed steps.
+
+## In a chat app without a repository
+
+Write the storyboard JSON for the user, explain where to save it, and give the one-line record command. If the chat can run code and reach the app's URL, run it and show the screenshots.

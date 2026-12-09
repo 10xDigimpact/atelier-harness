@@ -1,0 +1,13 @@
+id: en-NG-warm-female
+language: en
+accent: Nigerian English
+markets: [NG]
+tone: warm, confident
+gender: female
+providers:
+  - provider: azure
+    voice: en-NG-EzinneNeural
+approved_by: null
+approved_on: null
+licence: Azure prebuilt neural voice; check current Azure terms for commercial use
+notes: Starter profile. Get native approval before first launch.

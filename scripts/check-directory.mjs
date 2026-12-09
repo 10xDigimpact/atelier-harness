@@ -2,7 +2,9 @@
 // Checks this repository against the Claude plugin directory's automated rules, so
 // a change can't quietly break the listing. The plugin folder is the repository root.
 //
-//   node scripts/check-directory.mjs          # exit 1 on anything the portal would block
+//   node scripts/check-directory.mjs                   # the full plugin at the repository root
+//   node scripts/check-directory.mjs --edition plugin  # the directory edition, with the portal's
+//                                                      # stricter rules for unverified organizations
 //
 // Rules from Anthropic's plugin pre-submission checklist:
 //   https://claude.com/docs/plugins/pre-submission-checklist
@@ -142,10 +144,55 @@ export function checkDirectory(root, files) {
   return problems;
 }
 
-function main() {
-  const root = process.env.ATELIER_DIRECTORY_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
-  const files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+// The rules the developer portal's Validate step applies to a plugin from an organization
+// it hasn't marked Verified (as its report words them, December 2026): only Markdown,
+// text, JSON, YAML and images; no hooks, scripts, AGENTS.md/CLAUDE.md or package files;
+// no text that names a bundled image, downloads and runs code, or reads a credential.
+const EDITION_TYPES = /\.(md|txt|json|ya?ml|png|jpe?g|gif|webp|ico)$/i;
+const EDITION_IMAGE = /\.(png|jpe?g|gif|webp|ico)$/i;
+const EDITION_BANNED_NAMES = /^(claude\.md|claude\.local\.md|agents\.md|package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-workspace\.yaml|requirements\.txt|cmakelists\.txt|taskfile\.ya?ml|compose\.ya?ml|docker-compose\.ya?ml|hooks\.json|\.mcp\.json|\.lsp\.json|monitors\.json)$/i;
+const EDITION_MANIFEST_KEYS = new Set(['name', 'displayName', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'icon', 'skills', 'categories', 'tags', 'contributors', '_comment', '$comment']);
+const DOWNLOAD_AND_RUN = /\b(curl|wget)\b[^\n|]*\|\s*(ba|z)?sh\b|\b(npx|bunx|uvx|pipx run|pnpm dlx|yarn dlx)\s+\S|\bnpm (i|install|ci)\b|\bpip install\b/;
+const CREDENTIAL = /\$\{?[A-Z][A-Z0-9_]*(KEY|TOKEN|SECRET|PASSWORD)\b|\bprocess\.env\b|\bsecrets\.[A-Z_]/;
+
+export function checkEdition(root, files) {
   const problems = checkDirectory(root, files);
+  const add = (level, rule, detail) => problems.push({ level, rule, detail });
+  const images = files.filter(f => EDITION_IMAGE.test(f));
+  let nonImageBytes = 0;
+  for (const f of files) {
+    const name = basename(f);
+    if (EDITION_BANNED_NAMES.test(name)) add('error', 'edition', `${f}: the directory refuses ${name} from unverified organizations`);
+    else if (!EDITION_TYPES.test(f) && name !== 'LICENSE') add('error', 'edition', `${f}: only Markdown, text, JSON, YAML and images are accepted`);
+    if (/(^|\/)(hooks|bin|node_modules|\.claude|commands|agents)\//.test(f)) add('error', 'edition', `${f}: hooks, bin, commands, agents and .claude folders aren't accepted`);
+    if (f.startsWith('.claude-plugin/') && !['.claude-plugin/plugin.json'].includes(f) && !EDITION_IMAGE.test(f)) add('error', 'edition', `${f}: only plugin.json and images may sit in .claude-plugin`);
+    if (EDITION_IMAGE.test(f)) continue;
+    const buf = readFileSync(join(root, f));
+    nonImageBytes += buf.length;
+    const text = buf.toString('utf8');
+    if (!Buffer.from(text, 'utf8').equals(buf) || buf.includes(0)) add('error', 'edition', `${f} isn't clean UTF-8 text`);
+    if (text.startsWith('#!')) add('error', 'edition', `${f} starts with #!`);
+    if (DOWNLOAD_AND_RUN.test(text)) add('error', 'edition', `${f}: "${text.match(DOWNLOAD_AND_RUN)[0]}" reads as a download-and-run or install command; link to the tool's own instructions instead`);
+    if (CREDENTIAL.test(text)) add('error', 'edition', `${f}: "${text.match(CREDENTIAL)[0]}" reads as a credential from the user's machine`);
+    for (const img of images) if (f !== '.claude-plugin/plugin.json' && (text.includes(img) || text.includes(basename(img)))) add('error', 'edition', `${f} names the bundled image ${img}; the directory refuses text that points at unread images`);
+  }
+  if (nonImageBytes > 500 * KiB) add('error', 'edition', `files other than images total ${Math.round(nonImageBytes / KiB)} KiB; the limit is 500 KiB`);
+  if (files.includes('.claude-plugin/plugin.json')) {
+    const m = JSON.parse(readFileSync(join(root, '.claude-plugin/plugin.json'), 'utf8'));
+    for (const k of Object.keys(m)) if (!EDITION_MANIFEST_KEYS.has(k)) add('error', 'edition', `plugin.json field "${k}" isn't accepted from unverified organizations`);
+  }
+  return problems;
+}
+
+function main() {
+  const base = process.env.ATELIER_DIRECTORY_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
+  const ei = process.argv.indexOf('--edition');
+  const edition = ei > 0 ? process.argv[ei + 1] : null;
+  const root = edition ? join(base, edition) : base;
+  const files = edition
+    ? execFileSync('git', ['ls-files', '--others', '--cached', '--exclude-standard', '--', '.'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
+    : execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+  const problems = edition ? checkEdition(root, files) : checkDirectory(root, files);
   for (const p of problems) console.log(`${p.level === 'error' ? '✗' : '⚠'} [${p.rule}] ${p.detail}`);
   const errors = problems.filter(p => p.level === 'error').length;
   console.log(`${files.length} files checked: ${errors} error(s), ${problems.length - errors} warning(s)`);

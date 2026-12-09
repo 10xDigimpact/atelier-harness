@@ -4,8 +4,17 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-09
+
+A directory edition of Atelier that the Claude plugin directory accepts, and the docs site on the brand.
+
+### Added
+- Directory edition in `plugin/`: the Claude plugin directory accepts only Markdown, text, JSON, YAML and images from organizations it hasn't marked Verified, so this edition carries each skill's instructions, references and voice profiles, with a note pointing to the full install for scripts, templates and the Claude Code hook. It's generated from `skills/` by `scripts/build-directory-edition.mjs`; CI fails if it's out of date. (#55)
+- `check-directory.mjs --edition plugin` applies the portal's stricter rules to the edition: accepted file types only, no install or download-and-run commands, no credential variables, no text naming a bundled image, accepted manifest fields, at most 500 KiB of text. (#55)
+
 ### Changed
 - The docs site uses the brand: the logo in the header (reversed in dark mode), the brand favicon and app icon, the cream, ink, rust and coral palette, the social preview as the link-preview card, and the mark behind the home page's hero on wide screens. Headings are set in a bold, tight sans to sit with the logo, and labels in mono. Fraunces is no longer used. The logo, icons and social card are copied from `brand/` when the site is built, and a site test fails if they differ. (#54)
+- `release.mjs bump` sets the version in the edition's manifest too, and `release.mjs check` fails if the two differ. `docs/claude-directory.md` covers submitting `plugin/`. (#55)
 
 ## [1.1.1] - 2026-12-09
 

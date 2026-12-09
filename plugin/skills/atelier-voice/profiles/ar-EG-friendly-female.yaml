@@ -1,0 +1,13 @@
+id: ar-EG-friendly-female
+language: ar
+accent: Egyptian Arabic
+markets: [EG]
+tone: friendly, lively
+gender: female
+providers:
+  - provider: azure
+    voice: ar-EG-SalmaNeural
+approved_by: null
+approved_on: null
+licence: Azure prebuilt neural voice; check current Azure terms for commercial use
+notes: Egyptian Arabic is widely understood across the Arab world. Native approval required.

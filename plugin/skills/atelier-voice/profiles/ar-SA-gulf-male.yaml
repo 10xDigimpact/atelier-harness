@@ -1,0 +1,13 @@
+id: ar-SA-gulf-male
+language: ar
+accent: Gulf Arabic (Saudi)
+markets: [SA, KW, BH]
+tone: measured, confident
+gender: male
+providers:
+  - provider: azure
+    voice: ar-SA-HamedNeural
+approved_by: null
+approved_on: null
+licence: Azure prebuilt neural voice; check current Azure terms for commercial use
+notes: Starter profile. Write the script in Gulf-leaning Arabic, not a translation. Native approval required.
