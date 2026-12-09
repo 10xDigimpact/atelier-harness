@@ -1,6 +1,11 @@
 <div align="center">
 
-# Atelier Harness
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/svg/logo/logo-horizontal-reversed.svg">
+    <img src="brand/svg/logo/logo-horizontal-color.svg" alt="Atelier Harness" width="420">
+  </picture>
+</h1>
 
 **From first commit to launch day. Any agent. Beautiful by default.**
 
@@ -46,7 +51,7 @@ Atelier fixes both, and it keeps costs down by spending agent effort only where 
 **Any agent (recommended for coding tools):**
 
 ```bash
-npx skills add 10xDigimpact/atelier-harness
+npx skills@1.10.1 add 10xDigimpact/atelier-harness
 ```
 
 **Claude Code plugin:**
@@ -122,6 +127,22 @@ Missing your agent? [Open an adapter proposal](.github/ISSUE_TEMPLATE/feature_re
 ## What it costs
 
 More process means more tokens. The [eval suite](evals/README.md) runs agents on one task per tier, with and without Atelier, judged by tests with no model in the loop. It reports the pass rate and the cost at each tier, so you can see where the process pays. Run it from **Actions → evals** with your own key.
+
+## What it runs, sends and fetches
+
+Atelier is instructions and scripts that run on your machine or in your CI. Nothing is sent anywhere unless you set it up, and there is no Atelier server and no telemetry.
+
+| Part | What it does | What leaves your machine |
+| --- | --- | --- |
+| Skills (`SKILL.md`) | Tell your agent how to plan, design, review and launch | Nothing beyond what your agent already sends its model |
+| Claude Code hook | After each edit, runs the design detector and scope guard locally | Nothing |
+| `render-check`, `record` (design, proof) | Open your app in a local Chrome via Playwright and save screenshots and video | Nothing; it loads the URL you give it |
+| `publish`, `review-gate` (proof, review) | Post the proof and review summary as a comment on your pull request with the GitHub CLI (`gh`) | The comment and its files, to GitHub, as you |
+| `synth` (voice) | Turns a launch script into narration | The script text to Azure Speech or ElevenLabs, with the key you set (`AZURE_SPEECH_KEY` or `ELEVENLABS_API_KEY`) |
+| Project CI workflow (from `atelier-init`) | Runs the checks and, if you add a key, AI reviews of each pull request | The pull request's diff to the review provider whose key you add (Anthropic, OpenAI, Cursor or Google). Choosing Cursor installs Cursor's CLI from `cursor.com` in CI |
+| Installers and setup | `install.sh` copies skill folders; setup steps install Playwright (`playwright@1.65.2`) and, for launch videos, Remotion from npm | Package downloads from npm. Remotion also downloads a headless Chrome for rendering, unless you pass `--browser` with your own |
+
+Keys are read from your environment or CI secrets, used only for the provider they belong to, and never written to files. All code is readable source in this repository.
 
 ## Standing on shoulders
 

@@ -9,7 +9,7 @@ Pick the line that fits how you work.
 **Any agent that reads Agent Skills** (Codex, Cursor, Gemini CLI, Copilot, Windsurf and many more):
 
 ```bash
-npx skills add 10xDigimpact/atelier-harness
+npx skills@1.10.1 add 10xDigimpact/atelier-harness
 ```
 
 **Claude Code**, as a plugin (adds the post-edit hooks too):

@@ -35,8 +35,8 @@ jobs:
         run: node test.mjs
       - name: Install Playwright
         run: |
-          npm i --no-save playwright
-          npx playwright install --with-deps chromium
+          npm i --no-save playwright@1.65.2
+          npx playwright@1.65.2 install --with-deps chromium
       - name: Render-check the pages
         run: |
           python3 -m http.server 4321 --directory site/_dist >/dev/null 2>&1 &

@@ -19,8 +19,8 @@ jobs:
           node-version: 22
       - name: Install Playwright and ffmpeg
         run: |
-          npm i --no-save playwright
-          npx playwright install --with-deps chromium
+          npm i --no-save playwright@1.65.2
+          npx playwright@1.65.2 install --with-deps chromium
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: node scripts/test-pr-proof-publish.mjs
       - run: node scripts/test-pr-proof.mjs

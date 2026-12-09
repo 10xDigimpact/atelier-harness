@@ -16,7 +16,7 @@ env:
   LINT_CMD: "{{LINT_CMD}}"            # e.g. npm run lint
   TEST_CMD: "{{TEST_CMD}}"            # e.g. npm test
   BUILD_CMD: "{{BUILD_CMD}}"          # e.g. npm run build
-  SERVE_CMD: "{{SERVE_CMD}}"          # e.g. npx serve -l 4173 dist   (leave empty if there is no UI)
+  SERVE_CMD: "{{SERVE_CMD}}"          # e.g. npx serve@14.2.8 -l 4173 dist   (leave empty if there is no UI)
   SERVE_URL: "{{SERVE_URL}}"          # e.g. http://localhost:4173
   PAGES: "{{PAGES}}"                  # space-separated paths to render-check, e.g. "/ /pricing"
   ATELIER_REF: "{{ATELIER_REF}}"      # Atelier version: a major tag (v1) gets fixes and features but never breaking changes; an exact tag (v1.0.0) never changes
@@ -170,12 +170,12 @@ jobs:
           ${{ env.INSTALL_CMD }}
           if [ -n "${{ env.BUILD_CMD }}" ]; then ${{ env.BUILD_CMD }}; fi
           (${{ env.SERVE_CMD }} > /tmp/serve.log 2>&1 &)
-          npx --yes wait-on --timeout 60000 "${{ env.SERVE_URL }}"
+          npx --yes wait-on@9.5.1 --timeout 60000 "${{ env.SERVE_URL }}"
       - name: Install Playwright and ffmpeg
         if: steps.boards.outputs.list != '' && env.SERVE_CMD != ''
         run: |
-          npm i --no-save playwright
-          npx playwright install --with-deps chromium
+          npm i --no-save playwright@1.65.2
+          npx playwright@1.65.2 install --with-deps chromium
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Record
         id: record
@@ -423,12 +423,12 @@ jobs:
           ${{ env.INSTALL_CMD }}
           if [ -n "${{ env.BUILD_CMD }}" ]; then ${{ env.BUILD_CMD }}; fi
           (${{ env.SERVE_CMD }} > /tmp/serve.log 2>&1 &)
-          npx --yes wait-on --timeout 60000 "${{ env.SERVE_URL }}"
+          npx --yes wait-on@9.5.1 --timeout 60000 "${{ env.SERVE_URL }}"
       - name: Install Playwright
         if: env.SERVE_CMD != ''
         run: |
-          npm i --no-save playwright
-          npx playwright install --with-deps chromium
+          npm i --no-save playwright@1.65.2
+          npx playwright@1.65.2 install --with-deps chromium
       - name: Render check
         if: env.SERVE_CMD != ''
         run: |
