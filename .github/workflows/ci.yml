@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/validate-skills.mjs
+      - name: Required checks match the workflows
+        run: python3 -m pip install --quiet pyyaml && python3 scripts/check-ruleset.py
 
   render-check-selftest:
     name: render-check-selftest
