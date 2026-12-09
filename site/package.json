@@ -8,7 +8,6 @@
     "test": "node test.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/fraunces": "5.3.1",
     "@fontsource-variable/instrument-sans": "5.3.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "marked": "18.4.1"

@@ -101,7 +101,10 @@ function markdown(md, srcFile, outFile) {
 // Layout
 // ---------------------------------------------------------------------------
 
-const LOGO = `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="7" fill="currentColor"/><path d="M10 22 16 9l6 13M12.6 17h6.8" fill="none" stroke="var(--paper)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// The logo comes from brand/ (copied into assets/ at build time): colour on light, reversed on dark.
+const LOGO = (r) => `<img class="logo-light" src="${r('assets/logo.svg')}" alt="Atelier Harness" width="133" height="28"><img class="logo-dark" src="${r('assets/logo-reversed.svg')}" alt="Atelier Harness" width="133" height="28">`;
+// Absolute URL for link previews (og:image must be absolute). Override for a custom domain.
+const SITE_URL = (process.env.ATELIER_SITE_URL ?? 'https://10xdigimpact.github.io/atelier-harness/').replace(/\/?$/, '/');
 
 function layout({ out, title, description, body, toc = [], nav = true, wide = false }) {
   const r = p => rel(out, p);
@@ -120,14 +123,25 @@ function layout({ out, title, description, body, toc = [], nav = true, wide = fa
 <meta name="description" content="${esc(description)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${SITE_URL}${out}">
+<meta property="og:image" content="${SITE_URL}assets/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Atelier Harness: from first commit to launch day. Any agent. Beautiful by default.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f4ecdd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161a20" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="${r('assets/favicon.svg')}" type="image/svg+xml">
+<link rel="icon" href="${r('assets/favicon-32.png')}" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="${r('assets/apple-touch-icon.png')}">
 <link rel="stylesheet" href="${r('assets/site.css')}">
 </head>
 <body class="${nav ? 'has-nav' : 'home'}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
-  <a class="brand" href="${r('index.html')}">${LOGO}<span>Atelier Harness</span></a>
+  <a class="brand" href="${r('index.html')}">${LOGO(r)}</a>
   <nav class="top-links" aria-label="Site">
     <a href="${r('docs/getting-started.html')}">Docs</a>
     <a href="${r('index.html')}#skills">Skills</a>
@@ -204,9 +218,17 @@ export async function build(home) {
   writeFileSync(join(OUT, 'index.html'), await home({ layout, skills, ROOT, REPO, esc, frontmatter, status, agentsPage: AGENTS_PAGE }));
   writeFileSync(join(OUT, '404.html'), layout({ out: '404.html', title: 'Page not found', description: 'This page does not exist.', nav: false, body: `<section class="notfound"><p class="eyebrow">404</p><h1>This page isn't here.</h1><p>It may have moved when the docs were reorganised.</p><p><a class="button" href="index.html">Go to the start</a> <a class="button ghost" href="docs/getting-started.html">Getting started</a></p></section>` }));
   copyFileSync(join(SITE, 'src', 'site.css'), join(OUT, 'assets', 'site.css'));
-  copyFileSync(join(SITE, 'src', 'favicon.svg'), join(OUT, 'assets', 'favicon.svg'));
+  // Brand files, straight from brand/ so the site and the repo never drift.
+  const brand = {
+    'logo.svg': 'svg/logo/logo-horizontal-color.svg',
+    'logo-reversed.svg': 'svg/logo/logo-horizontal-reversed.svg',
+    'favicon.svg': 'svg/favicon/favicon.svg',
+    'favicon-32.png': 'png/favicon/favicon-32.png',
+    'apple-touch-icon.png': 'png/icon/icon-cream-square-1024.png',
+    'social.png': 'png/social/github-social-preview.png',
+  };
+  for (const [to, from] of Object.entries(brand)) copyFileSync(join(ROOT, 'brand', from), join(OUT, 'assets', to));
   const fonts = {
-    'fraunces.woff2': '@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2',
     'instrument-sans.woff2': '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wdth-normal.woff2',
     'jetbrains-mono.woff2': '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
   };

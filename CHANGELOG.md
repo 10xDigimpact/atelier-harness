@@ -4,6 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+- The docs site uses the brand: the logo in the header (reversed in dark mode), the brand favicon and app icon, the cream, ink, rust and coral palette, the social preview as the link-preview card, and the mark behind the home page's hero on wide screens. Headings are set in a bold, tight sans to sit with the logo, and labels in mono. Fraunces is no longer used. The logo, icons and social card are copied from `brand/` when the site is built, and a site test fails if they differ. (#54)
+
 ## [1.1.1] - 2026-12-09
 
 One fix for the Claude plugin directory's validation.
