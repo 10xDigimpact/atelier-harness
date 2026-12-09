@@ -1,0 +1,18 @@
+{
+  "name": "ledgerly-fast-close",
+  "fps": 30,
+  "brand": {
+    "name": "Ledgerly",
+    "colors": { "bg": "#0f1115", "fg": "#f5f3ee", "accent": "#7aa2ff", "muted": "#a9afba" },
+    "font": "Inter, \"Helvetica Neue\", Arial, sans-serif",
+    "radius": 18
+  },
+  "scenes": [
+    { "line": "hook", "type": "title", "text": "Month-end shouldn't take a week." },
+    { "line": "answer", "type": "footage", "footage": "footage/close.mp4", "callout": "One-click close", "zoom": { "scale": 1.6, "x": 0.7, "y": 0.3 } },
+    { "line": "feature-feeds", "type": "feature", "title": "Bank feeds, matched", "body": "Paystack and bank transactions reconcile themselves.", "footage": "footage/feeds.mp4" },
+    { "line": "cta", "type": "cta", "text": "Close your books in a day.", "url": "ledgerly.com" }
+  ],
+  "cuts": { "30": ["hook", "answer", "feature-feeds", "cta"], "15": ["hook", "answer", "cta"] },
+  "music": null
+}
