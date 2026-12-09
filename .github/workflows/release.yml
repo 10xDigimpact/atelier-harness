@@ -1,0 +1,48 @@
+# Runs when a maintainer publishes a GitHub release (tag vMAJOR.MINOR.PATCH).
+# Checks the tag against the plugin version and the changelog, fills empty release notes
+# from the changelog, and moves the major tag (v1, v2, ...) that projects pin to.
+name: release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write   # update the release notes and move the major tag
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Tag, plugin version and changelog agree
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: node scripts/release.mjs check "$TAG"
+      - name: Release notes from the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          BODY: ${{ github.event.release.body }}
+        run: |
+          if [ -z "$(printf '%s' "$BODY" | tr -d '[:space:]')" ]; then
+            node scripts/release.mjs notes "${TAG#v}" > /tmp/notes.md
+            gh release edit "$TAG" --notes-file /tmp/notes.md
+            echo "Release notes filled from CHANGELOG.md"
+          fi
+      - name: Move the major tag
+        if: ${{ !github.event.release.prerelease }}
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          major="${TAG%%.*}"
+          git tag -f "$major" "$TAG^{commit}"
+          git push -f origin "refs/tags/$major"
+          echo "Moved $major to $TAG. Projects pinned to $major get this release."

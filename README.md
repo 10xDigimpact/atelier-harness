@@ -65,6 +65,8 @@ cd atelier-harness
 ./install.sh --agent all --project /path/to/your/repo   # install into one project only
 ```
 
+**Versions.** Releases are tagged `vMAJOR.MINOR.PATCH` and listed in [CHANGELOG.md](CHANGELOG.md). Projects set up by `atelier-init` pin their CI to the major tag (for example `v1`), so they get fixes and features but never a breaking change without choosing it.
+
 Then, inside your project, ask your agent:
 
 ```text
