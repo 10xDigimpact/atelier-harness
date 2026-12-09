@@ -4,15 +4,19 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-09
+
+Ready for the Claude plugin directory: the brand's icon and logo, a README section on what Atelier runs and sends, every package launcher pinned to an exact version, and a CI check for the directory's rules.
+
 ### Added
-- Brand kit in `brand/`: logo, mark, icons, favicons and the GitHub social preview, with colours and usage rules. The README header uses the logo, with a dark-mode version.
-- Plugin icon (`.claude-plugin/icon.png`, the cream tile) and a display name for the Claude plugin directory listing.
-- `scripts/check-directory.mjs`, run in CI: checks the repository against the Claude plugin directory's automated rules (manifest, name, README, licence, icon, file sizes and types, names, `.gitattributes`, pinned package launchers, hooks).
-- README section "What it runs, sends and fetches", for users and for the directory's security scan.
+- Brand kit in `brand/`: logo, mark, icons, favicons and the GitHub social preview, with colours and usage rules. The README header uses the logo, with a dark-mode version. (#51)
+- Plugin icon (`.claude-plugin/icon.png`, the cream tile) and a display name for the Claude plugin directory listing. (#51)
+- `scripts/check-directory.mjs`, run in CI: checks the repository against the Claude plugin directory's automated rules (manifest, name, README, licence, icon, file sizes and types, names, `.gitattributes`, pinned package launchers, hooks). (#51)
+- README section "What it runs, sends and fetches", for users and for the directory's security scan. (#51)
 
 ### Changed
-- Every `npx` launcher in the skills, the project workflow template, CI and the docs names an exact version (Playwright 1.65.2, wait-on 9.5.1, serve 14.2.8, skills 1.10.1), as the plugin directory requires.
-- `docs/claude-directory.md` follows the current developer portal, with draft answers for its data-handling questions.
+- Every `npx` launcher in the skills, the project workflow template, CI and the docs names an exact version (Playwright 1.65.2, wait-on 9.5.1, serve 14.2.8, skills 1.10.1), as the plugin directory requires. (#51)
+- `docs/claude-directory.md` follows the current developer portal, with draft answers for its data-handling questions. (#51)
 
 ## [1.0.0] - 2026-12-09
 
