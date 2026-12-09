@@ -1,0 +1,7 @@
+{
+  "id": "t2-currencies",
+  "tier": "T2",
+  "title": "Show amounts in naira and shillings",
+  "prompt": "formatMoney only shows dollars. Add a currency argument: formatMoney(amount, currency), defaulting to 'USD'. Support USD as \"$1,234.50\", NGN as \"₦1,234.50\" and KES as \"KSh 1,234.50\": always two decimals and a comma between thousands. Negative amounts put the minus sign first, for example \"-₦5.00\" and \"-KSh 5.00\". Any other currency code throws a RangeError. Add tests for it.",
+  "allowed": ["src/format/**", "test/**", "README.md"]
+}

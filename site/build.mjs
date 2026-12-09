@@ -27,6 +27,7 @@ export const PAGES = [
   { group: 'Guides', src: 'docs/agents.md', out: 'docs/agents.html', title: 'Supported agents' },
   { group: 'Guides', src: 'adapters/README.md', out: 'docs/adapters.html', title: 'Adapters and CI' },
   { group: 'Guides', src: 'docs/architecture.md', out: 'docs/architecture.html', title: 'Architecture' },
+  { group: 'Guides', src: 'evals/README.md', out: 'docs/evals.html', title: 'Evals and cost' },
   { group: 'Guides', src: 'docs/claude-directory.md', out: 'docs/claude-plugin.html', title: 'Claude plugin' },
   { group: 'Project', src: 'ROADMAP.md', out: 'project/roadmap.html', title: 'Roadmap' },
   { group: 'Project', src: 'CHANGELOG.md', out: 'project/changelog.html', title: 'Changelog' },
@@ -109,7 +110,7 @@ function layout({ out, title, description, body, toc = [], nav = true, wide = fa
     <nav class="sidebar" aria-label="Documentation">
       ${groups.map(g => `<div class="nav-group"><p class="nav-title">${g}</p><ul>${PAGES.filter(p => p.group === g).map(p => `<li><a href="${r(p.out)}"${p.out === out ? ' aria-current="page"' : ''}>${esc(p.title)}</a></li>`).join('')}</ul></div>`).join('')}
     </nav>` : '';
-  const onThisPage = toc.length > 2 ? `<aside class="toc" aria-label="On this page"><p class="nav-title">On this page</p><ul>${toc.map(t => `<li class="d${t.depth}"><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ul></aside>` : '';
+  const onThisPage = toc.length > 2 ? `<aside class="toc" aria-label="On this page"><p class="nav-title">On this page</p><ul>${toc.map(t => `<li class="d${t.depth}"><a href="#${t.id}">${t.text}</a></li>`).join('')}</ul></aside>` : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -157,7 +158,13 @@ ${onThisPage}
 
 function firstParagraph(html) {
   const m = html.match(/<p>([\s\S]*?)<\/p>/);
-  return m ? m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+  return m ? decode(m[1].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+}
+
+// Rendered Markdown is already escaped; plain text taken from it is decoded
+// here so the layout's own escaping doesn't escape it twice.
+function decode(s) {
+  return s.replace(/&(quot|#39|lt|gt|amp);/g, (_, e) => ({ quot: '"', '#39': "'", lt: '<', gt: '>', amp: '&' })[e]);
 }
 
 function status(md) {

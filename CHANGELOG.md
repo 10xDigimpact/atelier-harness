@@ -29,10 +29,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Projects set up by `atelier-init` get review jobs in CI that run with whichever provider has a key (Claude, OpenAI Codex, Cursor or Gemini; a second provider gives T3 its second opinion), then a gate in a separate job, and acceptance coverage for T2+ in the `proof` job; the PR template gains "Acceptance criteria". (#33)
 - `atelier-voice`: 12 voice profiles for Nigerian, Kenyan, Tanzanian and South African English, Gulf, Egyptian and Moroccan Arabic and Modern Standard Arabic (Ghanaian and North African English await a voice); a profile validator; and `synth.mjs`, which turns a script into narration, cue timings, captions and a licence log via Azure or ElevenLabs with a shared pronunciation dictionary. Tested in CI against a mock API. (#34)
 - `atelier-launch-video`: a Remotion template that renders the hero, 30 s and 15 s cuts at 1:1 and 9:16, a thumbnail and stills per market, timed to each market's voice, with burned-in captions, right-to-left layout and per-language on-screen text. Tested in CI with real renders. (#35)
+- Eval suite (`evals/`): one task per risk tier on a small invoicing app, run by Claude Code or Codex with and without Atelier. Hidden tests, the app's own tests and the task's allowed paths decide pass or fail, with no model judging. The report gives pass rate, cost, tokens, time and turns per tier, the cost ratio with and without Atelier, and the tier of each run's change. Self-tested on every PR with a stand-in agent; real runs start by hand from the `evals` workflow.
 
 ### Changed
 - Commits no longer need a `Signed-off-by` line; the `dco` check is removed. Commit messages must instead explain what changed, why, and the checks run with their results. (#4)
 - `install.sh --project` now installs for Cursor and Gemini CLI into `.agents/skills/`. (#7)
 
 ### Fixed
+- The router's `--prototype` flag now keeps concept work at T0 unless a risk rule (RISK.md, payments, auth, dependencies and the like) raises it; before, any code change raised it to T2.
+- The ruleset check no longer counts a job that its `if` condition skips on pull requests as running on every PR.
 - `atelier-pr-proof` no longer tells agents to run `gh pr create --attach`, which the CLI did not have when the skill was drafted. (#24)

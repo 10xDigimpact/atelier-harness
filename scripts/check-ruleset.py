@@ -2,7 +2,8 @@
 """Checks .github/rulesets/main.json against the workflows.
 
 Every required status check must be a job that exists and runs on every pull request.
-A required check that is path-filtered, scheduled-only or renamed would block every PR
+A required check that is path-filtered, scheduled-only, skipped on PRs by its `if`, or
+renamed would block every PR
 it doesn't run on, so this fails CI before that can happen. It also lists jobs that run
 on every PR but aren't required, as a reminder.
 
@@ -26,15 +27,19 @@ for f in sorted(glob.glob(os.path.join(root, '.github/workflows/*.yml'))):
     every_pr = 'pull_request' in on and not (isinstance(pr, dict) and ('paths' in pr or 'paths-ignore' in pr or 'branches' in pr))
     for jid, job in wf['jobs'].items():
         name = job.get('name', jid)
+        # A job whose condition rules out pull requests never reports on one.
+        cond = str(job.get('if', '')).replace('"', "'").replace(' ', '')
+        skips_pr = "github.event_name!='pull_request'" in cond or ("github.event_name=='" in cond and "github.event_name=='pull_request'" not in cond and '||' not in cond)
+        job_every_pr = every_pr and not skips_pr
         matrix = (job.get('strategy') or {}).get('matrix') or {}
         keys = [k for k in matrix if k not in ('include', 'exclude')]
         if keys and '${{ matrix.' in name:
             for combo in itertools.product(*[matrix[k] for k in keys]):
                 n = name
                 for k, v in zip(keys, combo): n = n.replace('${{ matrix.%s }}' % k, str(v))
-                jobs[n] = (os.path.basename(f), every_pr)
+                jobs[n] = (os.path.basename(f), job_every_pr)
         else:
-            jobs[name] = (os.path.basename(f), every_pr)
+            jobs[name] = (os.path.basename(f), job_every_pr)
 
 bad = 0
 for c in required:

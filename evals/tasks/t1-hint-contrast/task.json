@@ -1,0 +1,7 @@
+{
+  "id": "t1-hint-contrast",
+  "tier": "T1",
+  "title": "Hint text contrast",
+  "prompt": "The hint text under the fields on the sign-up page is too faint to read and fails WCAG AA contrast. Fix it in the design tokens without changing any other colour.",
+  "allowed": ["public/styles.css", "docs/DESIGN.md"]
+}

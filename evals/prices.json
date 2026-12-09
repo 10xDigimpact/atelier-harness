@@ -1,0 +1,12 @@
+{
+  "about": "Dollars per million tokens, for agents that report tokens but not cost. Claude Code reports its own cost, so it needs no entry. Check the source before a run; prices change.",
+  "models": {
+    "gpt-5.5": {
+      "input": 5.0,
+      "cached_input": 0.5,
+      "output": 30.0,
+      "source": "https://openai.com/api/pricing/",
+      "checked": "2026-12-09"
+    }
+  }
+}

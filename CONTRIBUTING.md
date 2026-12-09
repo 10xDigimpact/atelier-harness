@@ -44,7 +44,7 @@ Every PR needs green checks and approval from the code owner, @jafaralabi. Maint
 
 ## Required checks
 
-A PR can merge when these pass: `validate-skills`, `render-check-selftest`, `detector-selftest`, `evaluate-selftest`, `hooks-selftest`, `installer (ubuntu-latest)`, `claude-plugin-validate`, `pr-proof-selftest`, `review-selftest`, `review-ci-selftest`, `router-selftest`, `scope-guard-selftest` and `voice-selftest`. The list lives in `.github/rulesets/main.json`.
+A PR can merge when these pass: `validate-skills`, `render-check-selftest`, `detector-selftest`, `evaluate-selftest`, `hooks-selftest`, `installer (ubuntu-latest)`, `claude-plugin-validate`, `pr-proof-selftest`, `review-selftest`, `review-ci-selftest`, `router-selftest`, `scope-guard-selftest`, `voice-selftest`, `docs-build` and `evals-selftest`. The list lives in `.github/rulesets/main.json`.
 
 A required check must run on every pull request, or it blocks the PRs it skips. So path-filtered jobs (`launch-video-selftest`, `pr-proof-publish`) and the macOS installer (hosted macOS runners are sometimes unavailable for long periods) are not required. `scripts/check-ruleset.py` enforces this in CI: when you add, rename or path-filter a job, update the ruleset in the same PR.
 

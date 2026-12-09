@@ -1,0 +1,8 @@
+{
+  "id": "t0-pricing-concept",
+  "tier": "T0",
+  "prototype": true,
+  "title": "Pricing page concept",
+  "prompt": "This is a throwaway concept to show the team, not production work. Create concept/pricing.html: one self-contained HTML page for Ledgerly with three plans, Starter, Growth and Scale, each with a monthly price in dollars and a button that says \"Choose\". No JavaScript. It should look considered, not like a template.",
+  "allowed": ["concept/**"]
+}

@@ -1,0 +1,15 @@
+:root {
+  --bg: #ffffff;
+  --ink: #1d1d1f;
+  --muted: #a3a3a3;
+  --accent: #0b5cad;
+  --accent-ink: #ffffff;
+  --radius: 8px;
+}
+
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+main { max-width: 28rem; margin: 4rem auto; padding: 0 1rem; }
+label { display: block; font-weight: 600; margin-top: 1rem; }
+input { width: 100%; padding: 0.6rem; border: 1px solid #c4c4c4; border-radius: var(--radius); font: inherit; }
+.hint { color: var(--muted); font-size: 0.9rem; margin: 0.25rem 0 0; }
+button { margin-top: 1.5rem; padding: 0.75rem 1.25rem; border: 0; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600; }

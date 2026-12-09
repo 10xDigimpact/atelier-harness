@@ -54,6 +54,10 @@ ok(!/lorem ipsum|TODO|placeholder/i.test(index), 'no placeholder copy on the hom
 const agentCount = Number(index.match(/Works with (\d+) coding agents/)?.[1] ?? 0);
 ok(agentCount >= 6 && !/\b0 agents\b/.test(index), `home page agent count comes from the installer (${agentCount})`);
 
+// Nothing is escaped twice (e.g. &amp;quot; shows as &quot; on the page).
+const doubled = pages.filter(f => /&amp;(quot|#39|lt|gt|amp);/.test(readFileSync(f, 'utf8')));
+ok(doubled.length === 0, `no double-escaped text${doubled.length ? ': ' + doubled.map(f => f.slice(OUT.length + 1)).join(', ') : ''}`);
+
 // Fonts and assets are self-hosted.
 for (const font of ['fraunces', 'instrument-sans', 'jetbrains-mono']) ok(statSync(join(OUT, 'assets/fonts', `${font}.woff2`)).size > 10000, `${font} font is self-hosted`);
 ok(!/fonts\.googleapis|fonts\.gstatic/.test(readFileSync(join(OUT, 'assets/site.css'), 'utf8')), 'no third-party font requests');

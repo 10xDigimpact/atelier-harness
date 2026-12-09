@@ -1,0 +1,7 @@
+{
+  "id": "t3-cents",
+  "tier": "T3",
+  "title": "Exact invoice totals",
+  "prompt": "Customers report invoice totals that are off by fractions of a cent: two lines of $0.10 and $0.20 total 0.30000000000000004. Make billing exact. Work in whole cents inside src/billing: round each line total to the cent, work out tax on the subtotal and round it to the cent, rounding halves away from zero. Keep the public functions and their arguments the same, still taking and returning dollars, and keep the existing tests passing. Add tests for the rounding.",
+  "allowed": ["src/billing/**", "test/**"]
+}
