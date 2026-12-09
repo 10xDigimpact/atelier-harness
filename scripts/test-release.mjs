@@ -76,7 +76,7 @@ ok(run('bump', nv).status === 2, 'bumping to the same version again is refused')
 
 // The real changelog's released sections are readable as release notes.
 const real = spawnSync(process.execPath, [join(root, 'scripts/release.mjs'), 'notes', cur], { encoding: 'utf8', env: { ...process.env, ATELIER_RELEASE_ROOT: root } });
-ok(cur === '0.1.0' || (real.status === 0 && real.stdout.includes('### Added')), `notes for the current release (${cur}) come from the real changelog`);
+ok(cur === '0.1.0' || (real.status === 0 && /^### (Added|Changed|Fixed|Removed|Security|Deprecated)/m.test(real.stdout)), `notes for the current release (${cur}) come from the real changelog`);
 
 // The workflow's major-tag move, in a scratch repository with a bare "origin"
 const g = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' }).trim();

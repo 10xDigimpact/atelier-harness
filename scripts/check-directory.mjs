@@ -109,6 +109,13 @@ export function checkDirectory(root, files) {
     const t = read(f).toString('utf8');
     if (/\bexport-(ignore|subst)\b/.test(t)) add('error', 'gitattributes', `${f} uses export-ignore or export-subst`);
     if (/\bfilter=/.test(t)) add('error', 'gitattributes', `${f} sets a filter (Git LFS or similar)`);
+    // A line-ending rule (text, eol, crlf) must pin eol=lf on its own line, so installed
+    // files match what was validated. "-text" (binary) is fine.
+    for (const line of t.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'))) {
+      const attrs = line.split(/\s+/).slice(1);
+      const setsEndings = attrs.some(a => /^(text(=.*)?|eol=.*|crlf(=.*)?)$/.test(a));
+      if (setsEndings && !attrs.includes('eol=lf')) add('error', 'gitattributes', `${f}: "${line}" sets line endings without eol=lf`);
+    }
   }
 
   // Lockfile at the plugin root: Claude Code installs it, and a reviewer always checks that
