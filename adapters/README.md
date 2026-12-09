@@ -2,16 +2,17 @@
 
 Skills are portable across agents. Hooks and subagents are not, so each agent gets a thin adapter here. Every gate an adapter adds locally must also run in CI, so teams mixing agents get the same protection.
 
-| Agent | Skills folder (project / user) | Project instructions | Local hooks | Status |
-| --- | --- | --- | --- | --- |
-| Claude Code | `.claude/skills/` / `~/.claude/skills/` | `CLAUDE.md` → `@AGENTS.md` | Plugin hooks: design detector and scope guard after every edit | install verified; plugin validated |
-| OpenAI Codex | `.agents/skills/` / `~/.codex/skills/` | `AGENTS.md` | CI only | install verified |
-| Google Antigravity | `.agents/skills/` / `~/.gemini/antigravity/skills/` | `AGENTS.md` | CI only | install verified |
-| GitHub Copilot | `.github/skills/` | `AGENTS.md` | CI only | install verified |
-| Cursor | `.agents/skills/` / via `npx skills add` | `AGENTS.md` | CI only | install verified |
-| Gemini CLI | `.agents/skills/` / via `npx skills add` | `GEMINI.md` → see AGENTS.md | CI only | install verified |
+Skills install into 25 agents; [docs/agents.md](../docs/agents.md) lists every agent's folders with a source for each. What differs per agent is everything beyond skills:
 
-"Install verified" means `scripts/test-install.sh` confirms every skill lands in that folder, run in CI on Linux and macOS. It does not yet mean the agent was observed loading the skills; that is confirmed by gallery runs. Paths change as tools evolve. If one is wrong, a PR fixing this table and `install.sh` is very welcome.
+| Agent | Project instructions | Local hooks | CI reviewers |
+| --- | --- | --- | --- |
+| Claude Code | `CLAUDE.md` → `@AGENTS.md` | Plugin hooks: design detector and scope guard after every edit | Yes (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`) |
+| OpenAI Codex | `AGENTS.md` | CI only | Yes (`OPENAI_API_KEY`) |
+| Cursor | `AGENTS.md` | CI only | Yes (`CURSOR_API_KEY`) |
+| Gemini CLI | `GEMINI.md` → see `AGENTS.md` | CI only | Yes (`GEMINI_API_KEY`) |
+| Every other agent in docs/agents.md | `AGENTS.md` where supported | CI only | Review locally, or use one of the four above in CI |
+
+"Install verified" for every agent means `scripts/test-install.sh` confirms each skill lands in its project and user-wide folder, in CI on Linux and macOS. It does not mean the agent was observed loading the skills; gallery runs confirm that for the main agents. Folders change as tools evolve; a PR fixing `install.sh` and docs/agents.md together is very welcome.
 
 ## Claude Code hooks
 
@@ -45,6 +46,6 @@ The review jobs that `atelier-init` installs (`review-plan`, `review`, `review-g
 ## Adding an agent
 
 1. Confirm where it reads skills and project instructions, with a link to its docs.
-2. Add a row above and a case in `install.sh`.
+2. Add a line to the `AGENTS` list in `install.sh` and a row to docs/agents.md with the link. The installer test picks it up automatically.
 3. If it supports hooks, add `adapters/<agent>/` with the detector and scope-guard hooks.
 4. Show a successful run of `atelier-init` in the PR.
