@@ -5,7 +5,7 @@ description: Produce a marketing-ready B2B SaaS launch video for a finished feat
 
 # atelier-launch-video
 
-Status: beta (v0.5)
+Status: beta (v1.0). Renders are tested in CI; a full launch render with real voices is pending ([#41](https://github.com/10xDigimpact/atelier-harness/issues/41)).
 
 A launch video sells a feature group to customers. It is not a PR video. The video is code (a Remotion project) so it can be re-rendered for every market and whenever the product changes.
 

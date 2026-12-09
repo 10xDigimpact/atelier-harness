@@ -5,7 +5,7 @@ description: Decide how much process a coding task needs. Use at the start of ev
 
 # atelier-router
 
-Status: v0.3
+Status: stable (v1.0)
 
 Spend effort where the risk is. Classify first, then follow the tier's process.
 

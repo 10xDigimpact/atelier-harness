@@ -5,7 +5,7 @@ description: Keep a change inside its plan. Use when writing the plan for a T2 o
 
 # atelier-scope-guard
 
-Status: v0.2
+Status: stable (v1.0)
 
 Changes to existing products break things most often in files nobody meant to touch. The scope guard makes every such file visible.
 

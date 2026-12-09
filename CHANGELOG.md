@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-09
+
+First stable release. Atelier decides how much process each change needs (risk tiers T0–T3), holds UI to a design bar with checks in a real browser, records proof in every PR, reviews with reviewers scaled to the tier, and makes launch videos voiced for each market. It installs into 25 coding agents, every quality gate also runs in CI, and an eval suite measures what the process costs at each tier. Within v1, commands, file formats and CI job names won't change in a breaking way. Skills marked beta work and are tested, but haven't all been proven in live use yet; their status lines say what's outstanding.
+
 ### Added
 - "Built by Digimpact Technologies" credit in the README and author URL in the Claude plugin manifest.
 - Repository foundation: README, MIT license, governance, contribution and AI policies.
@@ -29,13 +33,24 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Projects set up by `atelier-init` get review jobs in CI that run with whichever provider has a key (Claude, OpenAI Codex, Cursor or Gemini; a second provider gives T3 its second opinion), then a gate in a separate job, and acceptance coverage for T2+ in the `proof` job; the PR template gains "Acceptance criteria". (#33)
 - `atelier-voice`: 12 voice profiles for Nigerian, Kenyan, Tanzanian and South African English, Gulf, Egyptian and Moroccan Arabic and Modern Standard Arabic (Ghanaian and North African English await a voice); a profile validator; and `synth.mjs`, which turns a script into narration, cue timings, captions and a licence log via Azure or ElevenLabs with a shared pronunciation dictionary. Tested in CI against a mock API. (#34)
 - `atelier-launch-video`: a Remotion template that renders the hero, 30 s and 15 s cuts at 1:1 and 9:16, a thumbnail and stills per market, timed to each market's voice, with burned-in captions, right-to-left layout and per-language on-screen text. Tested in CI with real renders. (#35)
-- Eval suite (`evals/`): one task per risk tier on a small invoicing app, run by Claude Code or Codex with and without Atelier. Hidden tests, the app's own tests and the task's allowed paths decide pass or fail, with no model judging. The report gives pass rate, cost, tokens, time and turns per tier, the cost ratio with and without Atelier, and the tier of each run's change. Self-tested on every PR with a stand-in agent; real runs start by hand from the `evals` workflow.
+- Tagged releases: `scripts/release.mjs` sets the version and closes the changelog section; publishing a GitHub release checks the tag, fills the notes and moves the major tag (`v1`). Projects set up by `atelier-init` pin their CI to the latest major tag. (#45)
+- The installer supports 25 coding agents, with `--list`, comma-separated agents and `--agent universal` (`.agents/skills/`, read by most agents). Every agent's folders are listed with a source in `docs/agents.md`. (#46)
+- Documentation site, built from the repository's own Markdown and published to GitHub Pages, with a landing page built from real tool output. Every page is link-tested and render-checked in CI. (#47)
+- `render-check.mjs --ignore RULE,RULE` turns off named rules. (#47)
+- Every skill is marked stable or beta. A beta skill's status line, and its page on the docs site, say what is still outstanding. (#49)
+- Eval suite (`evals/`): one task per risk tier on a small invoicing app, run by Claude Code or Codex with and without Atelier. Hidden tests, the app's own tests and the task's allowed paths decide pass or fail, with no model judging. The report gives pass rate, cost, tokens, time and turns per tier, the cost ratio with and without Atelier, and the tier of each run's change. Self-tested on every PR with a stand-in agent; real runs start by hand from the `evals` workflow. (#48)
 
 ### Changed
+- Every workflow, and the project workflow `atelier-init` writes, uses the Node 24 versions of GitHub's actions (checkout v7, setup-node v7, upload-artifact v7, download-artifact v8). (#43)
+- Every self-test that runs on every PR is a required check, and CI fails if a required check is missing or doesn't run on every PR (`scripts/check-ruleset.py`). (#44, #48)
 - Commits no longer need a `Signed-off-by` line; the `dco` check is removed. Commit messages must instead explain what changed, why, and the checks run with their results. (#4)
 - `install.sh --project` now installs for Cursor and Gemini CLI into `.agents/skills/`. (#7)
 
 ### Fixed
-- The router's `--prototype` flag now keeps concept work at T0 unless a risk rule (RISK.md, payments, auth, dependencies and the like) raises it; before, any code change raised it to T2.
-- The ruleset check no longer counts a job that its `if` condition skips on pull requests as running on every PR.
+- `release.mjs bump` changes only the version in `.claude-plugin/plugin.json` instead of rewriting the whole file. (#49)
+- Installer folders: Codex user-wide is `~/.agents/skills`, Antigravity user-wide is `~/.gemini/config/skills`, and Copilot user-wide installs go to `~/.copilot/skills`. (#46)
+- `render-check` no longer reports links inside a closed `<details>` as small tap targets. (#47)
+- Docs site: "On this page" headings and page descriptions are no longer escaped twice. (#48)
+- The router's `--prototype` flag now keeps concept work at T0 unless a risk rule (RISK.md, payments, auth, dependencies and the like) raises it; before, any code change raised it to T2. (#48)
+- The ruleset check no longer counts a job that its `if` condition skips on pull requests as running on every PR. (#48)
 - `atelier-pr-proof` no longer tells agents to run `gh pr create --attach`, which the CLI did not have when the skill was drafted. (#24)
