@@ -1,0 +1,1 @@
+{ "name": "trial-signup", "pass": false, "chapters": [ { "title": "Start a trial", "ok": true, "error": null }, { "title": "Create the account", "ok": false, "error": "expect: expected to see {\"text\":\"Welcome to Ledgerly\"}" } ] }

@@ -1,0 +1,7 @@
+{
+  "name": "trial-signup",
+  "chapters": [
+    { "title": "Start a trial", "covers": ["AC1"], "steps": [ { "goto": "/" }, { "click": { "role": "button", "name": "Start free trial" } }, { "expect": { "label": "Work email" } } ] },
+    { "title": "Create the account", "covers": ["AC3"], "steps": [ { "fill": [ { "label": "Work email" }, "ada@example.com" ] }, { "click": { "role": "button", "name": "Create account" } }, { "expect": { "text": "Welcome to Ledgerly" } } ] }
+  ]
+}
