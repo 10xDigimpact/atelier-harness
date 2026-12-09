@@ -1,0 +1,13 @@
+id: en-ZA-bright-female
+language: en
+accent: South African English
+markets: [ZA, BW, NA]
+tone: bright, professional
+gender: female
+providers:
+  - provider: azure
+    voice: en-ZA-LeahNeural
+approved_by: null
+approved_on: null
+licence: Azure prebuilt neural voice; check current Azure terms for commercial use
+notes: Starter profile. Get native approval before first launch.

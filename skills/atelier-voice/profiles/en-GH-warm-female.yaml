@@ -1,0 +1,14 @@
+id: en-GH-warm-female
+language: en
+accent: Ghanaian English
+markets: [GH]
+tone: warm, upbeat
+gender: female
+status: needs-voice
+providers:
+  - provider: elevenlabs
+    voice: null   # choose a Ghanaian English voice from the ElevenLabs library, or record a voice actor
+approved_by: null
+approved_on: null
+licence: depends on the voice chosen; record the licence when the voice is picked
+notes: Azure has no Ghanaian English locale. Pick a library voice or a consenting voice actor, test it with a Ghanaian listener, then fill in the voice ID.

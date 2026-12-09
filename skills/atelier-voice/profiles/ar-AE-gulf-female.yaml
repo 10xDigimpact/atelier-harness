@@ -1,0 +1,13 @@
+id: ar-AE-gulf-female
+language: ar
+accent: Gulf Arabic (Emirati)
+markets: [AE, QA, OM]
+tone: warm, polished
+gender: female
+providers:
+  - provider: azure
+    voice: ar-AE-FatimaNeural
+approved_by: null
+approved_on: null
+licence: Azure prebuilt neural voice; check current Azure terms for commercial use
+notes: Starter profile. Native approval required.

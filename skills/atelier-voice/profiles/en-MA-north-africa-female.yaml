@@ -1,0 +1,14 @@
+id: en-MA-north-africa-female
+language: en
+accent: North African English (Moroccan, Algerian, Tunisian, Egyptian speakers)
+markets: [MA, DZ, TN, EG]
+tone: clear, professional
+gender: female
+status: needs-voice
+providers:
+  - provider: elevenlabs
+    voice: null   # choose a library voice or record a voice actor
+approved_by: null
+approved_on: null
+licence: depends on the voice chosen; record the licence when the voice is picked
+notes: No provider offers a North African English locale. Choose a library or recorded voice, and have a listener from the target market approve it.

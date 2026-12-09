@@ -1,0 +1,12 @@
+id: en-KE-draft-female
+language: en
+accent: Kenyan English
+markets: [KE]
+tone: warm
+gender: female
+providers:
+  - provider: azure
+    voice: en-KE-AsiliaNeural
+approved_by: null
+approved_on: null
+licence: test fixture

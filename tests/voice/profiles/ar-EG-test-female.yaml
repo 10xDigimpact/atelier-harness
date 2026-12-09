@@ -1,0 +1,12 @@
+id: ar-EG-test-female
+language: ar
+accent: Egyptian Arabic
+markets: [EG]
+tone: friendly
+gender: female
+providers:
+  - provider: azure
+    voice: ar-EG-SalmaNeural
+approved_by: test-listener
+approved_on: 2026-12-01
+licence: test fixture
