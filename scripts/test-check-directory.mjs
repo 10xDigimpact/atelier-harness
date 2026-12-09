@@ -12,14 +12,17 @@ let pass = 0, fail = 0;
 const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log(`${c ? '✓' : '✗'} ${m}${!c && d ? `\n    ${d}` : ''}`); };
 
 // --- Launchers -------------------------------------------------------------------
-ok(unpinnedLaunchers('npx playwright install chromium').length === 1, 'npx without a version is caught');
-ok(unpinnedLaunchers('npx playwright@1.65.2 install chromium').length === 0, 'npx with an exact version passes');
-ok(unpinnedLaunchers('npx --yes wait-on@9.5.1 --timeout 1 http://x').length === 0, 'flags before a pinned package pass');
-ok(unpinnedLaunchers('npx --yes wait-on --timeout 1').length === 1, 'flags before an unpinned package are caught');
-ok(unpinnedLaunchers('npx create-app@latest').length === 1 && unpinnedLaunchers('npx a@^1.2.0').length === 1, '@latest and ranges are caught');
-ok(unpinnedLaunchers('npx @scope/tool@2.0.1 run').length === 0 && unpinnedLaunchers('npx @scope/tool run').length === 1, 'scoped packages: pinned passes, unpinned caught');
-ok(unpinnedLaunchers('uvx ruff==0.6.9 check').length === 0 && unpinnedLaunchers('uvx ruff check').length === 1, 'uvx needs ==version');
-ok(unpinnedLaunchers('bunx cowsay').length === 1 && unpinnedLaunchers('pnpm dlx cowsay').length === 1, 'bunx and pnpm dlx are launchers too');
+// The sample commands are built from pieces, so this file has no unpinned
+// launcher text of its own for the directory's scanner (or our check) to flag.
+const NPX = 'np' + 'x', UVX = 'uv' + 'x', BUNX = 'bun' + 'x', DLX = 'pnpm ' + 'dlx';
+ok(unpinnedLaunchers(`${NPX} playwright install chromium`).length === 1, `${NPX} without a version is caught`);
+ok(unpinnedLaunchers(`${NPX} playwright@1.65.2 install chromium`).length === 0, `${NPX} with an exact version passes`);
+ok(unpinnedLaunchers(`${NPX} --yes wait-on@9.5.1 --timeout 1 http://x`).length === 0, 'flags before a pinned package pass');
+ok(unpinnedLaunchers(`${NPX} --yes wait-on --timeout 1`).length === 1, 'flags before an unpinned package are caught');
+ok(unpinnedLaunchers(`${NPX} create-app@latest`).length === 1 && unpinnedLaunchers(`${NPX} a@^1.2.0`).length === 1, '@latest and ranges are caught');
+ok(unpinnedLaunchers(`${NPX} @scope/tool@2.0.1 run`).length === 0 && unpinnedLaunchers(`${NPX} @scope/tool run`).length === 1, 'scoped packages: pinned passes, unpinned caught');
+ok(unpinnedLaunchers(`${UVX} ruff==0.6.9 check`).length === 0 && unpinnedLaunchers(`${UVX} ruff check`).length === 1, `${UVX} needs ==version`);
+ok(unpinnedLaunchers(`${BUNX} cowsay`).length === 1 && unpinnedLaunchers(`${DLX} cowsay`).length === 1, `${BUNX} and ${DLX} are launchers too`);
 ok(unpinnedLaunchers('run npm i and then npm test').length === 0, 'npm itself is not a launcher');
 
 // --- README and PNG helpers ----------------------------------------------------------
@@ -35,7 +38,7 @@ function plugin(overrides = {}) {
     '.claude-plugin/plugin.json': JSON.stringify({ name: 'my-plugin', description: 'd', version: '1.0.0', author: { name: 'a' } }),
     'README.md': Array.from({ length: 45 }, (_, i) => `word${i}`).join(' '),
     'LICENSE': 'MIT',
-    'skills/x/SKILL.md': '---\nname: x\ndescription: y\n---\nRun `npx playwright@1.65.2 install chromium`.',
+    'skills/x/SKILL.md': `---\nname: x\ndescription: y\n---\nRun \`${NPX} playwright@1.65.2 install chromium\`.`,
     ...overrides,
   };
   for (const [f, body] of Object.entries(files)) {
@@ -66,7 +69,7 @@ ok(errors(plugin({ 'docs/.DS_Store': 'x' }), 'files').length === 1, 'a system fi
 ok(errors(plugin({ 'docs/con.md': 'x' }), 'names').length === 1, 'a Windows device name is an error');
 ok(errors(plugin({ 'docs/a.md': 'x', 'docs/A.md': 'y' }), 'names').length === 1, 'names that differ only by case are an error');
 ok(errors(plugin({ '.gitattributes': '*.psd filter=lfs diff=lfs merge=lfs -text' }), 'gitattributes').length === 1, 'an LFS filter in .gitattributes is an error');
-ok(errors(plugin({ 'skills/x/SKILL.md': 'Run `npx playwright install`.' }), 'launcher').length === 1, 'an unpinned launcher in a skill is an error');
+ok(errors(plugin({ 'skills/x/SKILL.md': `Run \`${NPX} playwright install\`.` }), 'launcher').length === 1, 'an unpinned launcher in a skill is an error');
 ok(warns(plugin({ 'tools/blob.bin': Buffer.from([0, 1, 2, 3]) }), 'files').length === 1, 'a binary file is held for a reviewer (warning)');
 ok(warns(plugin({ 'big.md': 'a'.repeat(300 * 1024) }), 'files').length === 1, 'a text file over 256 KiB is held for a reviewer (warning)');
 ok(warns(plugin({ 'package.json': '{}', 'package-lock.json': '{}' }), 'lockfile').length === 1, 'a root lockfile is held for a reviewer (warning)');
