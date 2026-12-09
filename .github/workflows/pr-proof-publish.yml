@@ -21,8 +21,8 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install Playwright and ffmpeg
@@ -34,7 +34,7 @@ jobs:
         run: node scripts/test-pr-proof.mjs
       - name: Upload recordings
         id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: atelier-proof
           path: /tmp/atelier-pr-proof-test/trial-signup/

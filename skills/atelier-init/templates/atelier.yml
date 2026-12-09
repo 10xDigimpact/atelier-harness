@@ -28,17 +28,18 @@ jobs:
     outputs:
       tier: ${{ steps.classify.outputs.tier }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: 10xDigimpact/atelier-harness
           ref: ${{ env.ATELIER_REF }}
           path: .atelier/harness
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Classify
         id: classify
         run: |
@@ -58,17 +59,18 @@ jobs:
     if: needs.tier.outputs.tier == 'T2' || needs.tier.outputs.tier == 'T3'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: 10xDigimpact/atelier-harness
           ref: ${{ env.ATELIER_REF }}
           path: .atelier/harness
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Scope guard
         run: |
           git fetch --no-tags origin "${{ github.base_ref }}"
@@ -80,17 +82,18 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ vars.ATELIER_SKIP_DESIGN_SCAN != 'true' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: 10xDigimpact/atelier-harness
           ref: ${{ env.ATELIER_REF }}
           path: .atelier/harness
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Design detector
         run: |
           git fetch --no-tags origin "${{ github.base_ref }}"
@@ -100,10 +103,11 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Install
         run: ${{ env.INSTALL_CMD }}
       - name: Lint
@@ -126,17 +130,18 @@ jobs:
       contents: read
       pull-requests: write   # post the proof comment
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: 10xDigimpact/atelier-harness
           ref: ${{ env.ATELIER_REF }}
           path: .atelier/harness
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Find storyboards
         id: boards
         run: |
@@ -185,7 +190,7 @@ jobs:
       - name: Upload recordings
         id: upload
         if: always() && steps.record.outcome != 'skipped'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: atelier-proof
           path: .atelier/recordings/
@@ -239,17 +244,18 @@ jobs:
       HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
       ATELIER_REVIEWER: ${{ vars.ATELIER_REVIEWER }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: 10xDigimpact/atelier-harness
           ref: ${{ env.ATELIER_REF }}
           path: .atelier/harness
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Plan the review and pick providers
         id: runners
         run: |
@@ -277,19 +283,20 @@ jobs:
       contents: read
       id-token: write        # claude-code-action's GitHub App authentication
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: 10xDigimpact/atelier-harness
           ref: ${{ env.ATELIER_REF }}
           path: .atelier/harness
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Write the reviewer instructions
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
@@ -346,7 +353,7 @@ jobs:
           npm install -g @google/gemini-cli
           gemini --approval-mode yolo ${MODEL:+-m "$MODEL"} -p "$(cat .atelier/review-prompt.md)"
       - name: Upload findings
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: atelier-review-${{ matrix.part }}
           path: .atelier/review/*.json
@@ -360,18 +367,19 @@ jobs:
       contents: read
       pull-requests: write   # post the review summary
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: 10xDigimpact/atelier-harness
           ref: ${{ env.ATELIER_REF }}
           path: .atelier/harness
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
         with:
           pattern: atelier-review-*
           path: .atelier/review
@@ -399,15 +407,16 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ vars.ATELIER_SKIP_RENDER != 'true' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: 10xDigimpact/atelier-harness
           ref: ${{ env.ATELIER_REF }}
           path: .atelier/harness
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Install, build and serve
         if: env.SERVE_CMD != ''
         run: |
@@ -432,7 +441,7 @@ jobs:
           exit $status
       - name: Upload screenshots
         if: always() && env.SERVE_CMD != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: atelier-screens
           path: .atelier/screens/
