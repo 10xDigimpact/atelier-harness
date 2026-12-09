@@ -6,6 +6,7 @@
 //
 //   node render-check.mjs --url http://localhost:3000
 //   node render-check.mjs --file ./dist/index.html --widths 375,768,1440 --out .atelier/screens
+//   node render-check.mjs --url http://localhost:3000/docs --ignore placeholder-copy   # skip a rule that doesn't apply
 //
 // Needs Playwright:  npm i -D playwright && npx playwright install chromium
 // Or point at an installed Chrome:  --browser /path/to/chrome   (or ATELIER_BROWSER=/path)
@@ -18,7 +19,7 @@ import { pathToFileURL } from 'node:url';
 
 const args = parseArgs(process.argv.slice(2));
 if (args.help || (!args.url && !args.file)) {
-  console.log('Usage: render-check.mjs (--url URL | --file PATH) [--widths 375,768,1440] [--out DIR] [--browser PATH] [--json]');
+  console.log('Usage: render-check.mjs (--url URL | --file PATH) [--widths 375,768,1440] [--out DIR] [--browser PATH] [--ignore RULE,RULE] [--json]');
   process.exit(args.help ? 0 : 2);
 }
 
@@ -34,6 +35,7 @@ const target = args.url ?? pathToFileURL(resolve(args.file)).href;
 const widths = (args.widths ?? '375,768,1440').split(',').map(Number).filter(Boolean);
 const outDir = resolve(args.out ?? '.atelier/screens');
 const browserPath = args.browser ?? process.env.ATELIER_BROWSER;
+const ignored = (args.ignore ?? '').split(',').map(s => s.trim()).filter(Boolean);
 mkdirSync(outDir, { recursive: true });
 
 const launchOpts = { headless: true };
@@ -62,8 +64,10 @@ try {
     if (consoleErrors.length) {
       findings.push({ id: 'console-errors', severity: 'error', message: `${consoleErrors.length} console error(s)`, samples: consoleErrors.slice(0, 5) });
     }
-    for (const f of findings) f.severity === 'error' ? report.errors++ : report.warnings++;
-    report.widths.push({ width, screenshot: shot, findings });
+    // --ignore skips rules that don't apply to a page, e.g. placeholder-copy on a page that documents placeholders.
+    const kept = findings.filter(f => !ignored.includes(f.id));
+    for (const f of kept) f.severity === 'error' ? report.errors++ : report.warnings++;
+    report.widths.push({ width, screenshot: shot, findings: kept });
     await page.close();
   }
 } finally {
@@ -99,6 +103,8 @@ function runChecks({ width }) {
     return `<${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}> ${t}`;
   };
   const visible = el => {
+    // checkVisibility also knows about content the browser doesn't render, such as a closed <details>.
+    if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true, contentVisibilityAuto: true })) return false;
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
     return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0;
