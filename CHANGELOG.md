@@ -37,20 +37,20 @@ First stable release. Atelier decides how much process each change needs (risk t
 - The installer supports 25 coding agents, with `--list`, comma-separated agents and `--agent universal` (`.agents/skills/`, read by most agents). Every agent's folders are listed with a source in `docs/agents.md`. (#46)
 - Documentation site, built from the repository's own Markdown and published to GitHub Pages, with a landing page built from real tool output. Every page is link-tested and render-checked in CI. (#47)
 - `render-check.mjs --ignore RULE,RULE` turns off named rules. (#47)
-- Every skill is marked stable or beta. A beta skill's status line, and its page on the docs site, say what is still outstanding. (#49)
 - Eval suite (`evals/`): one task per risk tier on a small invoicing app, run by Claude Code or Codex with and without Atelier. Hidden tests, the app's own tests and the task's allowed paths decide pass or fail, with no model judging. The report gives pass rate, cost, tokens, time and turns per tier, the cost ratio with and without Atelier, and the tier of each run's change. Self-tested on every PR with a stand-in agent; real runs start by hand from the `evals` workflow. (#48)
+- Every skill is marked stable or beta. A beta skill's status line, and its page on the docs site, say what is still outstanding. (#49)
 
 ### Changed
-- Every workflow, and the project workflow `atelier-init` writes, uses the Node 24 versions of GitHub's actions (checkout v7, setup-node v7, upload-artifact v7, download-artifact v8). (#43)
-- Every self-test that runs on every PR is a required check, and CI fails if a required check is missing or doesn't run on every PR (`scripts/check-ruleset.py`). (#44, #48)
 - Commits no longer need a `Signed-off-by` line; the `dco` check is removed. Commit messages must instead explain what changed, why, and the checks run with their results. (#4)
 - `install.sh --project` now installs for Cursor and Gemini CLI into `.agents/skills/`. (#7)
+- Every workflow, and the project workflow `atelier-init` writes, uses the Node 24 versions of GitHub's actions (checkout v7, setup-node v7, upload-artifact v7, download-artifact v8). (#43)
+- Every self-test that runs on every PR is a required check, and CI fails if a required check is missing or doesn't run on every PR (`scripts/check-ruleset.py`). (#44, #48)
 
 ### Fixed
-- `release.mjs bump` changes only the version in `.claude-plugin/plugin.json` instead of rewriting the whole file. (#49)
+- `atelier-pr-proof` no longer tells agents to run `gh pr create --attach`, which the CLI did not have when the skill was drafted. (#24)
 - Installer folders: Codex user-wide is `~/.agents/skills`, Antigravity user-wide is `~/.gemini/config/skills`, and Copilot user-wide installs go to `~/.copilot/skills`. (#46)
 - `render-check` no longer reports links inside a closed `<details>` as small tap targets. (#47)
 - Docs site: "On this page" headings and page descriptions are no longer escaped twice. (#48)
 - The router's `--prototype` flag now keeps concept work at T0 unless a risk rule (RISK.md, payments, auth, dependencies and the like) raises it; before, any code change raised it to T2. (#48)
 - The ruleset check no longer counts a job that its `if` condition skips on pull requests as running on every PR. (#48)
-- `atelier-pr-proof` no longer tells agents to run `gh pr create --attach`, which the CLI did not have when the skill was drafted. (#24)
+- `release.mjs bump` changes only the version in `.claude-plugin/plugin.json` instead of rewriting the whole file. (#49)
