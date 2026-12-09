@@ -59,13 +59,15 @@ export function classify(files, riskGlobs, { prototype = false, minTier, riskFou
   const nonLow = files.filter(f => !lowRisk.test(f) && !/(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?)$/.test(f));
   if (files.length && !nonLow.length && tier < 2) reasons.push('T1: only docs, tests, styles, assets or translations');
 
-  // 5. Code changes outside the low-risk set
-  if (nonLow.length && tier < 2) {
+  // 5. Code changes outside the low-risk set. Not for prototypes: concept work
+  // stays T0 unless one of the risk rules above raised it.
+  if (nonLow.length && tier < 2 && !prototype) {
     const areas = new Set(nonLow.map(f => f.split('/').slice(0, f.split('/').length > 2 ? 2 : 1).join('/')));
     raise(2, `code changes in ${areas.size} area(s): ${list([...areas])}`);
   }
 
   if (!files.length) reasons.push(prototype ? 'T0: prototype or concept work' : 'T0: no files touched');
+  else if (prototype && tier === 0) reasons.push('T0: prototype or concept work; no risk rule applies');
 
   // 6. Escalate-only floor
   if (minTier && TIERS.includes(minTier) && TIERS.indexOf(minTier) > tier) {

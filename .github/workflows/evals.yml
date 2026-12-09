@@ -1,0 +1,102 @@
+name: evals
+
+# evals-selftest: on every PR, proves the tasks, checks, runner and report work,
+# using a stand-in agent (no keys, no cost).
+# evals-run: only when started by hand (Actions → evals → Run workflow). Runs
+# real agents on every tier with and without Atelier and reports what each cost.
+# It spends money: set a per-run cap with max_budget_usd.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      agents:
+        description: "Agents, comma-separated: claude, codex"
+        default: claude
+      modes:
+        description: "with, without, or both"
+        default: with,without
+      tasks:
+        description: "Task ids, comma-separated, or all"
+        default: all
+      repeats:
+        description: "Runs per task, agent and mode (3+ gives steadier medians)"
+        default: "1"
+      claude_model:
+        description: "Claude model (empty: the CLI's default)"
+        default: ""
+      codex_model:
+        description: "Codex model; needs a price in evals/prices.json for a dollar cost"
+        default: gpt-5.5
+      max_budget_usd:
+        description: "Spend cap per Claude run, in dollars"
+        default: "2"
+
+permissions:
+  contents: read
+
+jobs:
+  evals-selftest:
+    name: evals-selftest
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/test-evals.mjs
+
+  evals-run:
+    name: evals-run
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      AGENTS: ${{ inputs.agents }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check keys for the chosen agents
+        env:
+          HAS_CLAUDE: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          HAS_CODEX: ${{ secrets.OPENAI_API_KEY != '' }}
+        run: |
+          missing=""
+          case ",$AGENTS," in *,claude,*) [ "$HAS_CLAUDE" = true ] || missing="$missing claude (ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN)";; esac
+          case ",$AGENTS," in *,codex,*) [ "$HAS_CODEX" = true ] || missing="$missing codex (OPENAI_API_KEY)";; esac
+          if [ -n "$missing" ]; then echo "::error::No key for:$missing. Add it under Settings → Secrets and variables → Actions."; exit 1; fi
+      - name: Install the agents
+        run: |
+          case ",$AGENTS," in *,claude,*) npm install -g @anthropic-ai/claude-code;; esac
+          case ",$AGENTS," in *,codex,*) npm install -g @openai/codex;; esac
+      - name: Run the evals
+        env:
+          # Keys are scoped to this step, not the job.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          CODEX_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODES: ${{ inputs.modes }}
+          TASKS: ${{ inputs.tasks }}
+          REPEATS: ${{ inputs.repeats }}
+          CLAUDE_MODEL: ${{ inputs.claude_model }}
+          CODEX_MODEL: ${{ inputs.codex_model }}
+          MAX_BUDGET_USD: ${{ inputs.max_budget_usd }}
+        run: |
+          node evals/run.mjs --agents "$AGENTS" --modes "$MODES" --tasks "$TASKS" --repeats "$REPEATS" \
+            ${CLAUDE_MODEL:+--claude-model "$CLAUDE_MODEL"} ${CODEX_MODEL:+--codex-model "$CODEX_MODEL"} \
+            ${MAX_BUDGET_USD:+--max-budget-usd "$MAX_BUDGET_USD"} --out evals/out/run
+      - name: Add the report to the run summary
+        if: always()
+        run: if [ -f evals/out/run/report.md ]; then cat evals/out/run/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Keep results and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: eval-results
+          path: evals/out/run
+          if-no-files-found: ignore

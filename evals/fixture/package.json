@@ -1,0 +1,10 @@
+{
+  "name": "ledgerly",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Invoices for small businesses.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

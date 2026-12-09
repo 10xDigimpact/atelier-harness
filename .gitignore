@@ -9,3 +9,6 @@ node_modules/
 .atelier/screens/
 .codegraph/
 test-results/
+
+# Eval runs
+evals/out/
