@@ -1,0 +1,79 @@
+name: docs
+
+# Builds the documentation site from the repository's Markdown and the skills.
+# Pull requests: build, test links and content, and render-check the pages.
+# Pushes to main: the same, then publish to GitHub Pages.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs-build:
+    name: docs-build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install site dependencies
+        working-directory: site
+        run: npm ci
+      - name: Build and test the site
+        working-directory: site
+        run: node test.mjs
+      - name: Install Playwright
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Render-check the pages
+        run: |
+          python3 -m http.server 4321 --directory site/_dist >/dev/null 2>&1 &
+          sleep 1
+          # The landing page gets every rule. Docs pages quote words such as
+          # "placeholder" when they explain the rules, so that one rule is off there.
+          node skills/atelier-design/scripts/render-check.mjs --url http://localhost:4321/index.html --out /tmp/rc/index
+          status=0
+          for page in $(cd site/_dist && find . -name '*.html' ! -name index.html | sed 's|^\./||; s|\.html$||' | sort); do
+            node skills/atelier-design/scripts/render-check.mjs --url "http://localhost:4321/$page.html" --out "/tmp/rc/$page" --ignore placeholder-copy || status=1
+          done
+          exit $status
+      - name: Keep the render-check screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-render-check
+          path: /tmp/rc
+          if-no-files-found: ignore
+      - name: Upload the site for Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/_dist
+
+  docs-deploy:
+    name: docs-deploy
+    if: github.event_name != 'pull_request'
+    needs: docs-build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
+      - id: deployment
+        uses: actions/deploy-pages@v5

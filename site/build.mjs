@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+// Builds the Atelier Harness docs site into site/_dist from the repository's own Markdown,
+// so the docs can't drift from the code. Every link is relative, so the same build works at
+// 10xdigimpact.github.io/atelier-harness/ and at a custom domain.
+//
+//   cd site && npm ci && node build.mjs
+
+import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, copyFileSync, existsSync } from 'node:fs';
+import { join, dirname, relative, posix } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { Marked } from 'marked';
+
+const SITE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(SITE, '..');
+const OUT = join(SITE, '_dist');
+const REPO = 'https://github.com/10xDigimpact/atelier-harness';
+
+// ---------------------------------------------------------------------------
+// What gets a page: repository file -> site path, grouped for the sidebar
+// ---------------------------------------------------------------------------
+
+const skills = readdirSync(join(ROOT, 'skills')).filter(n => existsSync(join(ROOT, 'skills', n, 'SKILL.md'))).sort();
+export const PAGES = [
+  { group: 'Start', src: 'site/content/getting-started.md', out: 'docs/getting-started.html', title: 'Getting started' },
+  { group: 'Start', src: 'site/content/how-it-works.md', out: 'docs/how-it-works.html', title: 'How it works' },
+  ...skills.map(n => ({ group: 'Skills', src: `skills/${n}/SKILL.md`, out: `skills/${n}.html`, title: n })),
+  { group: 'Guides', src: 'docs/agents.md', out: 'docs/agents.html', title: 'Supported agents' },
+  { group: 'Guides', src: 'adapters/README.md', out: 'docs/adapters.html', title: 'Adapters and CI' },
+  { group: 'Guides', src: 'docs/architecture.md', out: 'docs/architecture.html', title: 'Architecture' },
+  { group: 'Guides', src: 'docs/claude-directory.md', out: 'docs/claude-plugin.html', title: 'Claude plugin' },
+  { group: 'Project', src: 'ROADMAP.md', out: 'project/roadmap.html', title: 'Roadmap' },
+  { group: 'Project', src: 'CHANGELOG.md', out: 'project/changelog.html', title: 'Changelog' },
+  { group: 'Project', src: 'CONTRIBUTING.md', out: 'project/contributing.html', title: 'Contributing' },
+  { group: 'Project', src: 'GOVERNANCE.md', out: 'project/governance.html', title: 'Governance' },
+  { group: 'Project', src: 'AI_POLICY.md', out: 'project/ai-policy.html', title: 'AI policy' },
+  { group: 'Project', src: 'SECURITY.md', out: 'project/security.html', title: 'Security' },
+  { group: 'Project', src: 'CODE_OF_CONDUCT.md', out: 'project/code-of-conduct.html', title: 'Code of conduct' },
+].filter(p => existsSync(join(ROOT, p.src)));
+const BY_SRC = Object.fromEntries(PAGES.map(p => [p.src, p]));
+export const AGENTS_PAGE = BY_SRC['docs/agents.md']?.out ?? 'docs/adapters.html';
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const slug = s => String(s).toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s+/g, '-');
+const rel = (from, to) => { const r = posix.relative(posix.dirname(from), to); return r || posix.basename(to); };
+
+function frontmatter(md) {
+  const m = md.match(/^---\n([\s\S]*?)\n---\n/);
+  if (!m) return { meta: {}, body: md };
+  const meta = {};
+  for (const line of m[1].split('\n')) { const kv = line.match(/^([\w-]+):\s*(.*)$/); if (kv) meta[kv[1]] = kv[2]; }
+  return { meta, body: md.slice(m[0].length) };
+}
+
+// Map a link in a Markdown file to the site page, or to GitHub for files without a page.
+export function resolveLink(href, srcFile, outFile) {
+  // "site:agents" in hand-written pages: the agents page, or the adapters page until it exists.
+  if (href === 'site:agents') return rel(outFile, AGENTS_PAGE);
+  if (/^([a-z]+:|#|\/\/)/i.test(href)) return href;
+  const [path, hash] = href.split('#');
+  if (!path) return href;
+  const target = posix.normalize(posix.join(posix.dirname(srcFile), path)).replace(/\/$/, '');
+  if (target.startsWith('..')) return href;
+  const page = BY_SRC[target] ?? BY_SRC[`${target}/SKILL.md`] ?? (target === 'README.md' ? { out: 'index.html' } : null);
+  if (page) return rel(outFile, page.out) + (hash ? `#${hash}` : '');
+  const isDir = existsSync(join(ROOT, target)) && !/\.[a-z0-9]+$/i.test(target);
+  return `${REPO}/${isDir ? 'tree' : 'blob'}/main/${target}${hash ? `#${hash}` : ''}`;
+}
+
+function markdown(md, srcFile, outFile) {
+  const toc = [];
+  const used = new Map();
+  const marked = new Marked({ gfm: true });
+  marked.use({
+    renderer: {
+      heading({ tokens, depth }) {
+        const text = this.parser.parseInline(tokens);
+        let id = slug(text) || 'section';
+        const n = used.get(id) ?? 0; used.set(id, n + 1); if (n) id = `${id}-${n}`;
+        if (depth === 2 || depth === 3) toc.push({ depth, id, text: text.replace(/<[^>]+>/g, '') });
+        return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${text}</h${depth}>\n`;
+      },
+      link({ href, title, tokens }) {
+        const text = this.parser.parseInline(tokens);
+        const to = resolveLink(href, srcFile, outFile);
+        const ext = /^https?:/.test(to) && !to.startsWith(REPO) ? ' rel="noopener"' : '';
+        return `<a href="${esc(to)}"${title ? ` title="${esc(title)}"` : ''}${ext}>${text}</a>`;
+      },
+    },
+  });
+  // Wide tables scroll on their own instead of pushing the page sideways.
+  const html = marked.parse(md).replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>');
+  return { html, toc };
+}
+
+// ---------------------------------------------------------------------------
+// Layout
+// ---------------------------------------------------------------------------
+
+const LOGO = `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="7" fill="currentColor"/><path d="M10 22 16 9l6 13M12.6 17h6.8" fill="none" stroke="var(--paper)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+function layout({ out, title, description, body, toc = [], nav = true, wide = false }) {
+  const r = p => rel(out, p);
+  const groups = [...new Set(PAGES.map(p => p.group))];
+  const sidebar = nav ? `
+    <nav class="sidebar" aria-label="Documentation">
+      ${groups.map(g => `<div class="nav-group"><p class="nav-title">${g}</p><ul>${PAGES.filter(p => p.group === g).map(p => `<li><a href="${r(p.out)}"${p.out === out ? ' aria-current="page"' : ''}>${esc(p.title)}</a></li>`).join('')}</ul></div>`).join('')}
+    </nav>` : '';
+  const onThisPage = toc.length > 2 ? `<aside class="toc" aria-label="On this page"><p class="nav-title">On this page</p><ul>${toc.map(t => `<li class="d${t.depth}"><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ul></aside>` : '';
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}${out === 'index.html' ? '' : ' · Atelier Harness'}</title>
+<meta name="description" content="${esc(description)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="${r('assets/favicon.svg')}" type="image/svg+xml">
+<link rel="stylesheet" href="${r('assets/site.css')}">
+</head>
+<body class="${nav ? 'has-nav' : 'home'}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="${r('index.html')}">${LOGO}<span>Atelier Harness</span></a>
+  <nav class="top-links" aria-label="Site">
+    <a href="${r('docs/getting-started.html')}">Docs</a>
+    <a href="${r('index.html')}#skills">Skills</a>
+    <a href="${r(AGENTS_PAGE)}">Agents</a>
+    <a href="${REPO}">GitHub</a>
+  </nav>
+  ${nav ? `<details class="mobile-nav"><summary>Menu</summary>${sidebar}</details>` : ''}
+</header>
+<div class="${nav ? 'docs-shell' : ''}">
+${nav ? sidebar : ''}
+<main id="main" class="${nav ? 'doc' : ''}${wide ? ' wide' : ''}">
+${body}
+</main>
+${onThisPage}
+</div>
+<footer class="footer">
+  <p>Atelier Harness is open source under the <a href="${REPO}/blob/main/LICENSE">MIT licence</a>. Built by <a href="https://digimpact.tech" rel="noopener">Digimpact Technologies</a>.</p>
+  <p><a href="${REPO}">GitHub</a> · <a href="${r('project/changelog.html')}">Changelog</a> · <a href="${r('project/security.html')}">Security</a></p>
+</footer>
+</body>
+</html>
+`;
+}
+
+// ---------------------------------------------------------------------------
+// Pages
+// ---------------------------------------------------------------------------
+
+function firstParagraph(html) {
+  const m = html.match(/<p>([\s\S]*?)<\/p>/);
+  return m ? m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+}
+
+function status(md) {
+  const m = md.match(/^Status:\s*(.+)$/m);
+  if (!m) return null;
+  const s = m[1].toLowerCase();
+  return s.includes('draft') ? 'draft' : s.includes('stable') ? 'stable' : 'beta';
+}
+
+function docPage(p) {
+  const raw = readFileSync(join(ROOT, p.src), 'utf8');
+  const { meta, body } = frontmatter(raw);
+  let md = body.replace(/^Status:.*\n+/m, '');
+  const { html, toc } = markdown(md, p.src, p.out);
+  const isSkill = p.src.startsWith('skills/');
+  const st = isSkill ? status(body) : null;
+  const header = isSkill
+    ? `<p class="eyebrow">Skill${st ? ` · <span class="badge badge-${st}">${st}</span>` : ''}</p>`
+    : `<p class="eyebrow">${p.group}</p>`;
+  const lede = isSkill && meta.description ? `<p class="lede">${esc(meta.description)}</p>` : '';
+  const source = `<p class="source"><a href="${REPO}/blob/main/${p.src}">Edit this page on GitHub</a></p>`;
+  // A skill's H1 is its name; show it as written.
+  const content = header + html.replace(/(<\/h1>)/, `$1${lede}`) + source;
+  return layout({ out: p.out, title: isSkill ? p.title : (html.match(/<h1[^>]*>(?:<a[^>]*>#<\/a>)?([\s\S]*?)<\/h1>/)?.[1].replace(/<[^>]+>/g, '') ?? p.title), description: meta.description ?? firstParagraph(html), body: content, toc });
+}
+
+export async function build(home) {
+  rmSync(OUT, { recursive: true, force: true });
+  mkdirSync(join(OUT, 'assets', 'fonts'), { recursive: true });
+  for (const p of PAGES) {
+    mkdirSync(dirname(join(OUT, p.out)), { recursive: true });
+    writeFileSync(join(OUT, p.out), docPage(p));
+  }
+  writeFileSync(join(OUT, 'index.html'), await home({ layout, skills, ROOT, REPO, esc, frontmatter, status, agentsPage: AGENTS_PAGE }));
+  writeFileSync(join(OUT, '404.html'), layout({ out: '404.html', title: 'Page not found', description: 'This page does not exist.', nav: false, body: `<section class="notfound"><p class="eyebrow">404</p><h1>This page isn't here.</h1><p>It may have moved when the docs were reorganised.</p><p><a class="button" href="index.html">Go to the start</a> <a class="button ghost" href="docs/getting-started.html">Getting started</a></p></section>` }));
+  copyFileSync(join(SITE, 'src', 'site.css'), join(OUT, 'assets', 'site.css'));
+  copyFileSync(join(SITE, 'src', 'favicon.svg'), join(OUT, 'assets', 'favicon.svg'));
+  const fonts = {
+    'fraunces.woff2': '@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2',
+    'instrument-sans.woff2': '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wdth-normal.woff2',
+    'jetbrains-mono.woff2': '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
+  };
+  for (const [to, from] of Object.entries(fonts)) copyFileSync(join(SITE, 'node_modules', from), join(OUT, 'assets', 'fonts', to));
+  writeFileSync(join(OUT, '.nojekyll'), '');
+  return PAGES.length + 2;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { home } = await import('./src/home.mjs');
+  const n = await build(home);
+  console.log(`Built ${n} pages into ${relative(process.cwd(), OUT) || OUT}`);
+}
