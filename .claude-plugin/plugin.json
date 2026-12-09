@@ -2,7 +2,7 @@
   "name": "atelier-harness",
   "displayName": "Atelier Harness",
   "description": "From first commit to launch day: award-grade UI by default, risk-tiered review, video proof in every PR, and launch videos in your market's accent.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": { "name": "Jafar Alabi and Digimpact Technologies", "url": "https://digimpact.tech" },
   "license": "MIT",
   "homepage": "https://github.com/10xDigimpact/atelier-harness",

@@ -69,6 +69,9 @@ ok(errors(plugin({ 'docs/.DS_Store': 'x' }), 'files').length === 1, 'a system fi
 ok(errors(plugin({ 'docs/con.md': 'x' }), 'names').length === 1, 'a Windows device name is an error');
 ok(errors(plugin({ 'docs/a.md': 'x', 'docs/A.md': 'y' }), 'names').length === 1, 'names that differ only by case are an error');
 ok(errors(plugin({ '.gitattributes': '*.psd filter=lfs diff=lfs merge=lfs -text' }), 'gitattributes').length === 1, 'an LFS filter in .gitattributes is an error');
+ok(errors(plugin({ '.gitattributes': '* text=auto\n' }), 'gitattributes').length === 1, '"* text=auto" without eol=lf is an error (the portal blocks it)');
+ok(errors(plugin({ '.gitattributes': '*.bat text eol=crlf\n' }), 'gitattributes').length === 1, 'eol=crlf is an error');
+ok(errors(plugin({ '.gitattributes': '* text=auto eol=lf\n*.sh text eol=lf\n*.png -text\n# comment\n' }), 'gitattributes').length === 0, 'text=auto eol=lf, eol=lf and -text pass');
 ok(errors(plugin({ 'skills/x/SKILL.md': `Run \`${NPX} playwright install\`.` }), 'launcher').length === 1, 'an unpinned launcher in a skill is an error');
 ok(warns(plugin({ 'tools/blob.bin': Buffer.from([0, 1, 2, 3]) }), 'files').length === 1, 'a binary file is held for a reviewer (warning)');
 ok(warns(plugin({ 'big.md': 'a'.repeat(300 * 1024) }), 'files').length === 1, 'a text file over 256 KiB is held for a reviewer (warning)');

@@ -7,6 +7,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Changed
 - The docs site uses the brand: the logo in the header (reversed in dark mode), the brand favicon and app icon, the cream, ink, rust and coral palette, the social preview as the link-preview card, and the mark behind the home page's hero on wide screens. Headings are set in a bold, tight sans to sit with the logo, and labels in mono. Fraunces is no longer used. The logo, icons and social card are copied from `brand/` when the site is built, and a site test fails if they differ. (#54)
 
+## [1.1.1] - 2026-12-09
+
+One fix for the Claude plugin directory's validation.
+
+### Fixed
+- `.gitattributes` pins `eol=lf` on its `* text=auto` rule. The Claude plugin directory blocks line-ending rules without it, because installed files could differ from the validated ones. `scripts/check-directory.mjs` now checks this too, and the release test accepts a release with only a Fixed section. (#53)
+
 ## [1.1.0] - 2026-12-09
 
 Ready for the Claude plugin directory: the brand's icon and logo, a README section on what Atelier runs and sends, every package launcher pinned to an exact version, and a CI check for the directory's rules.
