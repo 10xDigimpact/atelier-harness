@@ -129,6 +129,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: 10xDigimpact/atelier-harness
+          ref: ${{ env.ATELIER_REF }}
+          path: .atelier/harness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Find storyboards
         id: boards
         run: |
@@ -139,21 +147,18 @@ jobs:
           else
             boards=$(echo "$changed" | grep -E '^\.atelier/storyboards/[^/]+\.json$' || true)
           fi
+          # T2+: also play every storyboard that covers an acceptance criterion in the PR description.
+          if [ "${{ needs.tier.outputs.tier }}" = "T2" ] || [ "${{ needs.tier.outputs.tier }}" = "T3" ]; then
+            acc=$(node .atelier/harness/skills/atelier-evaluate/scripts/coverage.mjs --pr-body --allow-missing \
+                    --storyboards .atelier/storyboards --json 2>/dev/null \
+                  | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s);console.log([...new Set(r.rows.flatMap(x=>x.chapters.map(c=>".atelier/storyboards/"+c.file)))].join("\n"))}catch{}})' || true)
+            boards=$(printf '%s\n%s\n' "$boards" "$acc" | grep . | sort -u || true)
+          fi
           ui=$(echo "$changed" | grep -E '\.(tsx|jsx|vue|svelte|astro|html|css|scss)$' || true)
           if [ -z "$boards" ] && [ -n "$ui" ] && [ "${{ needs.tier.outputs.tier }}" != "T0" ]; then
             echo "::warning::This PR changes UI files but adds or changes no storyboard in .atelier/storyboards/, so no proof was recorded."
           fi
           echo "list=$(echo $boards | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-        if: steps.boards.outputs.list != '' && env.SERVE_CMD != ''
-        with:
-          repository: 10xDigimpact/atelier-harness
-          ref: ${{ env.ATELIER_REF }}
-          path: .atelier/harness
-      - uses: actions/setup-node@v4
-        if: steps.boards.outputs.list != '' && env.SERVE_CMD != ''
-        with:
-          node-version: 22
       - name: Install, build and serve
         if: steps.boards.outputs.list != '' && env.SERVE_CMD != ''
         run: |
@@ -194,11 +199,201 @@ jobs:
           gh --version | head -1
           node .atelier/harness/skills/atelier-pr-proof/scripts/publish.mjs \
             --artifact-url "${{ steps.upload.outputs.artifact-url }}" .atelier/recordings/*
+      # T2+: every acceptance criterion in the PR description must be covered by a storyboard
+      # chapter with an expect step, and that chapter must pass (atelier-evaluate).
+      - name: Acceptance coverage
+        id: coverage
+        if: always() && (needs.tier.outputs.tier == 'T2' || needs.tier.outputs.tier == 'T3') && env.SERVE_CMD != ''
+        run: |
+          allow=""
+          if [ "${{ vars.ATELIER_REQUIRE_CRITERIA }}" = "false" ]; then allow="--allow-missing"; fi
+          set +e
+          node .atelier/harness/skills/atelier-evaluate/scripts/coverage.mjs --pr-body $allow \
+            --storyboards .atelier/storyboards --results .atelier/recordings > /tmp/coverage.txt 2>&1
+          code=$?
+          set -e
+          cat /tmp/coverage.txt
+          { echo "### Acceptance coverage"; cat /tmp/coverage.txt; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
       - name: Fail if a proof failed
         if: steps.record.outputs.status == '1'
         run: |
           echo "A storyboard failed. The comment on the PR and the atelier-proof artifact show which step."
           exit 1
+
+  # Reviewers scaled to the tier (atelier-review), run by whichever AI provider the project has a
+  # key for: Claude, OpenAI Codex, Cursor or Gemini. Three jobs: plan, review, gate. The gate runs
+  # in a fresh job so nothing a reviewer writes, other than its findings, can change the result.
+  review-plan:
+    needs: tier
+    if: ${{ vars.ATELIER_SKIP_REVIEW != 'true' && needs.tier.outputs.tier != 'T0' }}
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.runners.outputs.matrix }}
+      second: ${{ steps.runners.outputs.second }}
+    env:
+      HAS_ANTHROPIC: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+      HAS_CLAUDE_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+      HAS_OPENAI: ${{ secrets.OPENAI_API_KEY != '' }}
+      HAS_CURSOR: ${{ secrets.CURSOR_API_KEY != '' }}
+      HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
+      ATELIER_REVIEWER: ${{ vars.ATELIER_REVIEWER }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: 10xDigimpact/atelier-harness
+          ref: ${{ env.ATELIER_REF }}
+          path: .atelier/harness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Plan the review and pick providers
+        id: runners
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          node .atelier/harness/skills/atelier-review/scripts/review-plan.mjs --tier "${{ needs.tier.outputs.tier }}" \
+            --diff-base "origin/${{ github.base_ref }}" --json > /tmp/review-plan.json
+          node .atelier/harness/skills/atelier-review/scripts/review-plan.mjs --tier "${{ needs.tier.outputs.tier }}" \
+            --diff-base "origin/${{ github.base_ref }}" >> "$GITHUB_STEP_SUMMARY"
+          node .atelier/harness/adapters/ci/review-ci.mjs runners --plan /tmp/review-plan.json > /tmp/runners.json
+          node -e 'const r=require("/tmp/runners.json");if(r.notice)console.log("::notice::"+r.notice);console.log("Reviewers: "+(r.matrix.map(m=>m.part+" by "+m.name).join(", ")||"none"))'
+          echo "matrix=$(node -p 'JSON.stringify(require("/tmp/runners.json").matrix)')" >> "$GITHUB_OUTPUT"
+          echo "second=$(node -p 'require("/tmp/runners.json").second')" >> "$GITHUB_OUTPUT"
+
+  review:
+    needs: [tier, review-plan]
+    if: ${{ needs.review-plan.outputs.matrix != '' && needs.review-plan.outputs.matrix != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.review-plan.outputs.matrix) }}
+    name: review (${{ matrix.part }}, ${{ matrix.runner }})
+    permissions:
+      contents: read
+      id-token: write        # claude-code-action's GitHub App authentication
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: 10xDigimpact/atelier-harness
+          ref: ${{ env.ATELIER_REF }}
+          path: .atelier/harness
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Write the reviewer instructions
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          mkdir -p .atelier/review
+          printf '%s\n' "$PR_BODY" > .atelier/pr-body.md
+          node .atelier/harness/skills/atelier-review/scripts/review-plan.mjs --tier "${{ needs.tier.outputs.tier }}" \
+            --diff-base "origin/${{ github.base_ref }}" --json > /tmp/review-plan.json
+          node .atelier/harness/adapters/ci/review-ci.mjs prompt --plan /tmp/review-plan.json --part "${{ matrix.part }}" \
+            --base "${{ github.base_ref }}" --pr "${{ github.event.pull_request.number }}" --out .atelier/review-prompt.md
+      # Each provider step reviews and writes .atelier/review/*.json. A provider that errors or
+      # times out leaves its files missing, and the gate then reports that reviewer as missing.
+      - name: Review with Claude
+        if: matrix.runner == 'claude'
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: Read .atelier/review-prompt.md and follow it exactly.
+          claude_args: >-
+            --max-turns ${{ vars.ATELIER_REVIEW_MAX_TURNS || '40' }}
+            ${{ vars.ATELIER_CLAUDE_MODEL && format('--model {0}', vars.ATELIER_CLAUDE_MODEL) || '' }}
+            --allowedTools "Read,Write,Glob,Grep,Task,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+      - name: Review with OpenAI Codex
+        if: matrix.runner == 'codex'
+        continue-on-error: true
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt-file: .atelier/review-prompt.md
+          sandbox: workspace-write   # write inside the checkout only
+          model: ${{ vars.ATELIER_CODEX_MODEL }}
+      - name: Review with Cursor
+        if: matrix.runner == 'cursor'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          MODEL: ${{ vars.ATELIER_CURSOR_MODEL }}
+        run: |
+          curl https://cursor.com/install -fsS | bash
+          export PATH="$HOME/.cursor/bin:$HOME/.local/bin:$PATH"
+          agent -p --force --output-format text ${MODEL:+--model "$MODEL"} "$(cat .atelier/review-prompt.md)"
+      - name: Review with Gemini
+        if: matrix.runner == 'gemini'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODEL: ${{ vars.ATELIER_GEMINI_MODEL }}
+        run: |
+          npm install -g @google/gemini-cli
+          gemini --approval-mode yolo ${MODEL:+-m "$MODEL"} -p "$(cat .atelier/review-prompt.md)"
+      - name: Upload findings
+        uses: actions/upload-artifact@v4
+        with:
+          name: atelier-review-${{ matrix.part }}
+          path: .atelier/review/*.json
+          if-no-files-found: warn
+
+  review-gate:
+    needs: [tier, review-plan, review]
+    if: ${{ always() && needs.review-plan.result == 'success' && needs.review-plan.outputs.matrix != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write   # post the review summary
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: 10xDigimpact/atelier-harness
+          ref: ${{ env.ATELIER_REF }}
+          path: .atelier/harness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: atelier-review-*
+          path: .atelier/review
+          merge-multiple: true
+      - name: Gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          # Rebuild the plan here rather than trusting anything from the review job.
+          node .atelier/harness/skills/atelier-review/scripts/review-plan.mjs --tier "${{ needs.tier.outputs.tier }}" \
+            --diff-base "origin/${{ github.base_ref }}" --json > /tmp/review-plan.json
+          node .atelier/harness/adapters/ci/review-ci.mjs gate-plan --plan /tmp/review-plan.json \
+            --second "${{ needs.review-plan.outputs.second }}" --out /tmp/gate-plan.json
+          shopt -s nullglob
+          files=(.atelier/review/*.json)
+          node .atelier/harness/skills/atelier-review/scripts/review-gate.mjs --plan /tmp/gate-plan.json --out /tmp/review.md \
+            ${{ github.event.pull_request.head.repo.full_name == github.repository && format('--post --pr {0}', github.event.pull_request.number) || '' }} \
+            "${files[@]}"
+      - name: Review summary
+        if: always()
+        run: cat /tmp/review.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 
   render-check:
     runs-on: ubuntu-latest
