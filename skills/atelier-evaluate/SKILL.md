@@ -5,7 +5,7 @@ description: Check that a change does what the plan promised by using the runnin
 
 # atelier-evaluate
 
-Status: beta (v0.4)
+Status: stable (v1.0)
 
 Reviewers read the code; the evaluator uses the product. It works from the plan's acceptance criteria and the running app, not from the diff, so it tests what was promised rather than what was built.
 

@@ -5,7 +5,7 @@ description: Choose and produce voiceover for launch videos across accents and l
 
 # atelier-voice
 
-Status: beta (v0.5)
+Status: beta (v1.0). Profiles await native-speaker approval ([#39](https://github.com/10xDigimpact/atelier-harness/issues/39)), two accents await a voice ([#40](https://github.com/10xDigimpact/atelier-harness/issues/40)), and a real provider run is pending ([#41](https://github.com/10xDigimpact/atelier-harness/issues/41)).
 
 Each launch can render several voice versions from the same video. Pick a profile per market from `profiles/`, or add one. `scripts/synth.mjs` turns a script into narration, cue timings for the video, captions and a licence log.
 

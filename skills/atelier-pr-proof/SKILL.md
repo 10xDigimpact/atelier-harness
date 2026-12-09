@@ -5,7 +5,7 @@ description: Prove a change works by recording it running in a real browser and 
 
 # atelier-pr-proof
 
-Status: beta (v0.3)
+Status: stable (v1.0)
 
 Reviewers should be able to watch the change before reading the code. The recorder plays a short storyboard in a real browser and saves a video with chapter titles, screenshots at three widths, and a summary for the PR. It fails if a step fails, the page logs an error, or a request fails.
 

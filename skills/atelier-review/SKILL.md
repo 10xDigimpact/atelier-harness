@@ -5,7 +5,7 @@ description: Review a change with reviewers scaled to its risk tier, then decide
 
 # atelier-review
 
-Status: beta (v0.4)
+Status: beta (v1.0). Reviews and the gate are tested; the CI review jobs have not yet run with real provider keys ([#36](https://github.com/10xDigimpact/atelier-harness/issues/36)), and the T3 second-model reviewer in CI is pending ([#37](https://github.com/10xDigimpact/atelier-harness/issues/37)).
 
 Review effort follows risk. A T1 typo fix gets one fast pass; a T3 payments change gets several reviewers, a second model and a human. Reviewers find problems; a script decides what blocks, so the bar is the same whichever agent or person reviewed.
 

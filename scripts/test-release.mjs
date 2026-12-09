@@ -56,12 +56,27 @@ const cur = run('current').stdout.trim();
 ok(/^\d+\.\d+\.\d+$/.test(cur), `current version read from plugin.json (${cur})`);
 ok(run('bump', '0.0.1').status === 2, 'bump to an older version refused');
 ok(run('bump', 'v2').status === 2, 'bump needs MAJOR.MINOR.PATCH');
-const b = run('bump', '1.0.0');
-ok(b.status === 0 && JSON.parse(readFileSync(join(tmp, '.claude-plugin/plugin.json'), 'utf8')).version === '1.0.0', 'bump updates plugin.json');
-ok(readFileSync(join(tmp, 'CHANGELOG.md'), 'utf8').includes('## [1.0.0] - 2026-12-09'), 'bump closes the real changelog\'s Unreleased section');
-const n = run('notes', '1.0.0');
-ok(n.status === 0 && n.stdout.includes('### Added') && n.stdout.includes('atelier-review'), 'notes print the release section');
-ok(run('check', 'v1.0.0').status === 0 && run('check', 'v1.0.1').status === 1, 'check passes for v1.0.0, fails for v1.0.1');
+// Release the next patch version on the copy. Its Unreleased section gets an
+// entry first, so the test works whether or not the real one is empty.
+const nv = cur.split('.').map((x, i) => (i === 2 ? Number(x) + 1 : x)).join('.');
+const after1 = cur.split('.').map((x, i) => (i === 2 ? Number(x) + 2 : x)).join('.');
+writeFileSync(join(tmp, 'CHANGELOG.md'), readFileSync(join(tmp, 'CHANGELOG.md'), 'utf8').replace('## [Unreleased]\n', '## [Unreleased]\n\n### Added\n- Test entry from the release self-test.\n'));
+const b = run('bump', nv);
+ok(b.status === 0 && JSON.parse(readFileSync(join(tmp, '.claude-plugin/plugin.json'), 'utf8')).version === nv, `bump updates plugin.json (${cur} → ${nv})`);
+{
+  const before = readFileSync(join(root, '.claude-plugin/plugin.json'), 'utf8');
+  const after = readFileSync(join(tmp, '.claude-plugin/plugin.json'), 'utf8');
+  ok(after === before.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${nv}"`), 'bump changes only the version line, keeping the manifest\'s formatting');
+}
+ok(readFileSync(join(tmp, 'CHANGELOG.md'), 'utf8').includes(`## [${nv}] - 2026-12-09`), 'bump closes the real changelog\'s Unreleased section');
+const n = run('notes', nv);
+ok(n.status === 0 && n.stdout.includes('Test entry from the release self-test'), 'notes print the release section');
+ok(run('check', `v${nv}`).status === 0 && run('check', `v${after1}`).status === 1, `check passes for v${nv}, fails for v${after1}`);
+ok(run('bump', nv).status === 2, 'bumping to the same version again is refused');
+
+// The real changelog's released sections are readable as release notes.
+const real = spawnSync(process.execPath, [join(root, 'scripts/release.mjs'), 'notes', cur], { encoding: 'utf8', env: { ...process.env, ATELIER_RELEASE_ROOT: root } });
+ok(cur === '0.1.0' || (real.status === 0 && real.stdout.includes('### Added')), `notes for the current release (${cur}) come from the real changelog`);
 
 // The workflow's major-tag move, in a scratch repository with a bare "origin"
 const g = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' }).trim();

@@ -8,15 +8,15 @@ An open-source harness that turns any AI coding agent into a product team:
 award-grade UI by default, review effort that scales with risk, a video in every PR,
 and a marketing-ready launch video, in your market's accent, for every feature group you ship.
 
-[Install](#install) · [How it works](#how-it-works) · [Agents](#works-with-your-agent) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
+[Docs](https://10xdigimpact.github.io/atelier-harness/) · [Install](#install) · [How it works](#how-it-works) · [Agents](docs/agents.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
 
-`MIT` · `Agent Skills standard` · `Claude Code · Cursor · Codex · Antigravity · Copilot · Gemini CLI`
+`MIT` · `Agent Skills standard` · `25 coding agents` · `v1.0`
 
 <!-- HERO: replace with the launch video Atelier made for itself -->
 
 </div>
 
-> **Status: v0.5 in development.** Skills marked *beta* have deterministic checks tested in CI; *draft* skills are being built in public. Star and watch to follow along.
+> **Status: v1.0.** Within v1, commands, file formats and CI job names won't change in a breaking way. Skills marked *stable* are tested in CI and used on this project. Skills marked *beta* are tested too, but still have something outstanding before they're proven in live use; each one's page says what.
 
 ---
 
@@ -37,11 +37,11 @@ Atelier fixes both, and it keeps costs down by spending agent effort only where 
 | Launch | Manual | Launch video, every social cut, voiceover in the market's accent |
 | Agents | Tied to one tool | Any tool that reads Agent Skills |
 
-**See the difference:** the [gallery](gallery/README.md) runs ten fixed briefs twice with the same agent and model, without and with Atelier, and publishes both results unedited.
+**See the difference:** the [gallery](gallery/README.md) sets ten fixed briefs to run twice with the same agent and model, without and with Atelier, and publishes both results unedited. The first runs are being collected ([#9](https://github.com/10xDigimpact/atelier-harness/issues/9)).
 
 ## Install
 
-**Claude (chat, Cowork and Claude Code):** open **Customize → Plugins** in claude.ai or the desktop app and add Atelier Harness from the directory *(listing in review)*, or add this repo as a plugin source. It's saved to your account and works in chat, Cowork and Claude Code. No terminal needed: in chat, ask for a landing page or prototype and Atelier designs it, checks it and hands you the design files.
+**Claude (chat, Cowork and Claude Code):** open **Customize → Plugins** in claude.ai or the desktop app and add this repo as a plugin source (a listing in the plugin directory is coming). It's saved to your account and works in chat, Cowork and Claude Code. No terminal needed: in chat, ask for a landing page or prototype and Atelier designs it, checks it and hands you the design files.
 
 **Any agent (recommended for coding tools):**
 
@@ -102,29 +102,26 @@ Anything listed in your `RISK.md` goes straight to T3. A task can be moved **up*
 | Skill | What it does | Status |
 | --- | --- | --- |
 | [`atelier-init`](skills/atelier-init/SKILL.md) | Sets up a project: AGENTS.md, PRODUCT.md, DESIGN.md, RISK.md, CI, PR template | beta |
-| [`atelier-router`](skills/atelier-router/SKILL.md) | Classifies each task into a tier and sets the process, with a deterministic classifier | beta |
-| [`atelier-scope-guard`](skills/atelier-scope-guard/SKILL.md) | Fails a change that touches files outside its plan | beta |
-| [`atelier-design`](skills/atelier-design/SKILL.md) | The merged design layer with render-and-check loop and a static detector | beta |
-| [`atelier-pr-proof`](skills/atelier-pr-proof/SKILL.md) | Plays a storyboard in a real browser, records video and screenshots, and posts them on the PR | beta |
+| [`atelier-router`](skills/atelier-router/SKILL.md) | Classifies each task into a tier and sets the process, with a deterministic classifier | stable |
+| [`atelier-scope-guard`](skills/atelier-scope-guard/SKILL.md) | Fails a change that touches files outside its plan | stable |
+| [`atelier-design`](skills/atelier-design/SKILL.md) | The merged design layer with render-and-check loop and a static detector | stable |
+| [`atelier-pr-proof`](skills/atelier-pr-proof/SKILL.md) | Plays a storyboard in a real browser, records video and screenshots, and posts them on the PR | stable |
 | [`atelier-review`](skills/atelier-review/SKILL.md) | Reviewers scaled to the tier, and a deterministic gate on their findings | beta |
-| [`atelier-evaluate`](skills/atelier-evaluate/SKILL.md) | Checks the plan's acceptance criteria by using the product in a browser | beta |
+| [`atelier-evaluate`](skills/atelier-evaluate/SKILL.md) | Checks the plan's acceptance criteria by using the product in a browser | stable |
 | [`atelier-launch-video`](skills/atelier-launch-video/SKILL.md) | Remotion template: hero and cuts per market, timed to the voiceover | beta |
 | [`atelier-voice`](skills/atelier-voice/SKILL.md) | Voiceover profiles for African English and Arabic markets, and a narration generator | beta |
 
 ## Works with your agent
 
-Skills follow the open [Agent Skills](https://agentskills.io) format, so the same files work everywhere. Hooks and subagents are tool-specific, so we ship thin adapters, and every quality gate also runs in CI so the whole team is covered whichever agent they use.
+Skills follow the open [Agent Skills](https://agentskills.io) format, so the same files work everywhere. The installer supports 25 coding agents, including Claude Code, OpenAI Codex, Cursor, Gemini CLI, GitHub Copilot, Google Antigravity, Windsurf, Cline and Kiro. [docs/agents.md](docs/agents.md) lists each one's folders, with sources.
 
-| Agent | Skills | Hooks | Notes |
-| --- | --- | --- | --- |
-| Claude Code | ✅ | ✅ adapter | Also installs as a plugin |
-| OpenAI Codex | ✅ | CI only | Reads `AGENTS.md` natively |
-| Cursor | ✅ | CI only | |
-| Google Antigravity | ✅ | CI only | Reads `AGENTS.md` natively |
-| GitHub Copilot | ✅ | CI only | Reads `.github/skills/` |
-| Gemini CLI | ✅ | CI only | |
+Hooks are tool-specific, so Claude Code gets a thin adapter that checks each edit as it happens. Every quality gate also runs in CI, so the whole team is covered whichever agent they use. AI reviewers in CI can run on Claude, Codex, Cursor or Gemini ([adapters](adapters/README.md)).
 
-Missing your agent? [Open an adapter proposal](.github/ISSUE_TEMPLATE/feature_request.yml), adapters are a great first contribution.
+Missing your agent? [Open an adapter proposal](.github/ISSUE_TEMPLATE/feature_request.yml). Adapters are a great first contribution.
+
+## What it costs
+
+More process means more tokens. The [eval suite](evals/README.md) runs agents on one task per tier, with and without Atelier, judged by tests with no model in the loop. It reports the pass rate and the cost at each tier, so you can see where the process pays. Run it from **Actions → evals** with your own key.
 
 ## Standing on shoulders
 

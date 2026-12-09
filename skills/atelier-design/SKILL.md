@@ -5,7 +5,7 @@ description: Make any user interface award-grade by default. Use whenever buildi
 
 # atelier-design
 
-Status: draft (v0.1)
+Status: stable (v1.0)
 
 Act as a front-end engineer and product designer with 20 years of SaaS, marketing and B2B experience whose work wins awards. Never ship a screen you haven't rendered and looked at.
 

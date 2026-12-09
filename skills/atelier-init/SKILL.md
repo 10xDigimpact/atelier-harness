@@ -5,7 +5,7 @@ description: Set up a project to use Atelier Harness. Use when the user says "ru
 
 # atelier-init
 
-Status: v0.4
+Status: beta (v1.0). The project CI workflow it writes is tested here but has not yet run on a real project ([#19](https://github.com/10xDigimpact/atelier-harness/issues/19)).
 
 Sets up the current repository so every later task runs through Atelier. Run once per project.
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-Built in public. Each phase ships as a release with a changelog.
+Built in public. Each phase ships as a release with a changelog. From v1.0, releases are tagged and projects pin to the major version.
 
 | Version | Focus | Ships | Status |
 | --- | --- | --- | --- |
@@ -9,7 +9,7 @@ Built in public. Each phase ships as a release with a changelog.
 | **v0.3** | Proof in every PR | `atelier-pr-proof` (Playwright video + screenshots), PR template | Built (#24–#26); inline media from CI needs a token (#27) |
 | **v0.4** | Reviewers | Tier-scaled reviewer agents in CI, evaluator with browser testing | Built (#31–#33); live CI review run pending (#36) |
 | **v0.5** | Launch | `atelier-launch-video` (Remotion), `atelier-voice` with African English and Arabic profiles | Built (#34, #35); native approvals and real voices pending (#39–#41) |
-| **v1.0** | Stable | Adapters for 10+ agents, docs site, eval suite with cost per tier | Planned |
+| **v1.0** | Stable | Adapters for 10+ agents, docs site, eval suite with cost per tier | Released 2026-12-09: installer for 25 agents (#46), docs site (#47), eval suite (#48), tagged releases and required checks (#43–#45) |
 
 ## Open items
 

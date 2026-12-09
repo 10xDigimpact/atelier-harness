@@ -185,9 +185,12 @@ function docPage(p) {
     ? `<p class="eyebrow">Skill${st ? ` · <span class="badge badge-${st}">${st}</span>` : ''}</p>`
     : `<p class="eyebrow">${p.group}</p>`;
   const lede = isSkill && meta.description ? `<p class="lede">${esc(meta.description)}</p>` : '';
+  // What a beta skill still needs, from its status line (e.g. "beta (v1.0). Pending … (#19)").
+  const note = isSkill ? (body.match(/^Status:\s*\w+ \([^)]*\)\.\s+(.+)$/m)?.[1] ?? '') : '';
+  const statusNote = note ? `<p class="status-note">${new Marked().parseInline(note)}</p>` : '';
   const source = `<p class="source"><a href="${REPO}/blob/main/${p.src}">Edit this page on GitHub</a></p>`;
   // A skill's H1 is its name; show it as written.
-  const content = header + html.replace(/(<\/h1>)/, `$1${lede}`) + source;
+  const content = header + html.replace(/(<\/h1>)/, `$1${lede}${statusNote}`) + source;
   return layout({ out: p.out, title: isSkill ? p.title : (html.match(/<h1[^>]*>(?:<a[^>]*>#<\/a>)?([\s\S]*?)<\/h1>/)?.[1].replace(/<[^>]+>/g, '') ?? p.title), description: meta.description ?? firstParagraph(html), body: content, toc });
 }
 

@@ -75,8 +75,11 @@ function main() {
     try { next = bumpChangelog(changelog, arg, process.env.ATELIER_RELEASE_DATE ?? new Date().toISOString().slice(0, 10)); }
     catch (e) { console.error(e.message); process.exit(2); }
     writeFileSync(f.changelog, next);
-    plugin.version = arg;
-    writeFileSync(f.plugin, JSON.stringify(plugin, null, 2) + '\n');
+    // Change only the version, so the manifest keeps its formatting.
+    const raw = readFileSync(f.plugin, 'utf8');
+    const updated = raw.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${arg}"`);
+    if (JSON.parse(updated).version !== arg) { console.error('Could not find "version" in .claude-plugin/plugin.json'); process.exit(2); }
+    writeFileSync(f.plugin, updated);
     console.log(`Version ${arg}: plugin.json and CHANGELOG.md updated. After merging, publish a GitHub release with tag v${arg}.`);
     return;
   }
