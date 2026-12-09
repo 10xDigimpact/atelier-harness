@@ -50,6 +50,8 @@ const tmp = '/tmp/atelier-release-test'; rmSync(tmp, { recursive: true, force: t
 mkdirSync(join(tmp, '.claude-plugin'), { recursive: true });
 cpSync(join(root, '.claude-plugin/plugin.json'), join(tmp, '.claude-plugin/plugin.json'));
 cpSync(join(root, 'CHANGELOG.md'), join(tmp, 'CHANGELOG.md'));
+mkdirSync(join(tmp, 'plugin/.claude-plugin'), { recursive: true });
+cpSync(join(root, 'plugin/.claude-plugin/plugin.json'), join(tmp, 'plugin/.claude-plugin/plugin.json'));
 const env = { ...process.env, ATELIER_RELEASE_ROOT: tmp, ATELIER_RELEASE_DATE: '2026-12-09' };
 const run = (...a) => spawnSync(process.execPath, [join(root, 'scripts/release.mjs'), ...a], { encoding: 'utf8', env });
 const cur = run('current').stdout.trim();
@@ -73,6 +75,8 @@ const n = run('notes', nv);
 ok(n.status === 0 && n.stdout.includes('Test entry from the release self-test'), 'notes print the release section');
 ok(run('check', `v${nv}`).status === 0 && run('check', `v${after1}`).status === 1, `check passes for v${nv}, fails for v${after1}`);
 ok(run('bump', nv).status === 2, 'bumping to the same version again is refused');
+ok(JSON.parse(readFileSync(join(tmp, 'plugin/.claude-plugin/plugin.json'), 'utf8')).version === nv, 'bump also sets the directory edition\'s version');
+ok(check(`v${nv}`, { plugin: { version: nv }, changelog: readFileSync(join(tmp, 'CHANGELOG.md'), 'utf8'), edition: { version: '0.0.1' } }).some(p => p.includes('directory edition')), 'check fails when the directory edition\'s version differs');
 
 // The real changelog's released sections are readable as release notes.
 const real = spawnSync(process.execPath, [join(root, 'scripts/release.mjs'), 'notes', cur], { encoding: 'utf8', env: { ...process.env, ATELIER_RELEASE_ROOT: root } });

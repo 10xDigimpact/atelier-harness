@@ -24,6 +24,10 @@ jobs:
         run: |
           node scripts/test-check-directory.mjs
           node scripts/check-directory.mjs
+      - name: Directory edition (plugin/) is up to date and passes the portal's stricter rules
+        run: |
+          node scripts/build-directory-edition.mjs --check
+          node scripts/check-directory.mjs --edition plugin
 
   render-check-selftest:
     name: render-check-selftest

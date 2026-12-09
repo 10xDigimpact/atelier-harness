@@ -1,0 +1,13 @@
+id: ar-MA-clear-male
+language: ar
+accent: Moroccan Arabic
+markets: [MA]
+tone: clear, calm
+gender: male
+providers:
+  - provider: azure
+    voice: ar-MA-JamalNeural
+approved_by: null
+approved_on: null
+licence: Azure prebuilt neural voice; check current Azure terms for commercial use
+notes: Starter profile for North Africa (Arabic). Darija differs a lot from Gulf and Egyptian Arabic; write the script with a Moroccan speaker. Native approval required.

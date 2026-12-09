@@ -12,13 +12,13 @@
 //
 // Exit codes: 0 ok, 1 check failed, 2 bad input.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const ROOT = join(new URL('.', import.meta.url).pathname, '..');
 export const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-const files = root => ({ plugin: join(root, '.claude-plugin/plugin.json'), changelog: join(root, 'CHANGELOG.md') });
+const files = root => ({ plugin: join(root, '.claude-plugin/plugin.json'), edition: join(root, 'plugin/.claude-plugin/plugin.json'), changelog: join(root, 'CHANGELOG.md') });
 
 export const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
 
@@ -41,13 +41,14 @@ export function bumpChangelog(changelog, version, date) {
   return changelog.replace(/^## \[Unreleased\][ \t]*$/m, `## [Unreleased]\n\n## [${version}] - ${date}`);
 }
 
-export function check(tag, { plugin, changelog }) {
+export function check(tag, { plugin, changelog, edition }) {
   const problems = [];
   const m = /^v(.+)$/.exec(tag ?? '');
   if (!m || !SEMVER.test(m[1])) problems.push(`tag "${tag}" is not vMAJOR.MINOR.PATCH`);
   const v = m?.[1];
   if (v && plugin.version !== v) problems.push(`.claude-plugin/plugin.json says ${plugin.version}, the tag says ${v}. Run: node scripts/release.mjs bump ${v}`);
   if (v && !section(changelog, v)) problems.push(`CHANGELOG.md has no "## [${v}]" section`);
+  if (v && edition && edition.version !== v) problems.push(`plugin/.claude-plugin/plugin.json (the directory edition) says ${edition.version}, the tag says ${v}. Run: node scripts/build-directory-edition.mjs`);
   return problems;
 }
 
@@ -64,7 +65,8 @@ function main() {
     console.log(s); return;
   }
   if (cmd === 'check') {
-    const p = check(arg, { plugin, changelog });
+    const edition = existsSync(f.edition) ? JSON.parse(readFileSync(f.edition, 'utf8')) : undefined;
+    const p = check(arg, { plugin, changelog, edition });
     if (p.length) { console.error(p.map(x => '✗ ' + x).join('\n')); process.exit(1); }
     console.log(`✓ ${arg}: plugin version and changelog agree`); return;
   }
@@ -80,6 +82,8 @@ function main() {
     const updated = raw.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${arg}"`);
     if (JSON.parse(updated).version !== arg) { console.error('Could not find "version" in .claude-plugin/plugin.json'); process.exit(2); }
     writeFileSync(f.plugin, updated);
+    // The directory edition (plugin/, built by scripts/build-directory-edition.mjs) carries the same version.
+    if (existsSync(f.edition)) writeFileSync(f.edition, readFileSync(f.edition, 'utf8').replace(/("version"\s*:\s*)"[^"]*"/, `$1"${arg}"`));
     console.log(`Version ${arg}: plugin.json and CHANGELOG.md updated. After merging, publish a GitHub release with tag v${arg}.`);
     return;
   }
