@@ -82,7 +82,7 @@ export async function home({ layout, skills, ROOT, REPO, esc, frontmatter, statu
     <a class="button" href="docs/getting-started.html">Get started</a>
     <a class="button ghost" href="${REPO}">View on GitHub</a>
   </div>
-  <div class="install" aria-label="Install command"><span class="prompt" aria-hidden="true">$</span><code>npx skills add 10xDigimpact/atelier-harness</code></div>
+  <div class="install" aria-label="Install command"><span class="prompt" aria-hidden="true">$</span><code>npx skills@1.10.1 add 10xDigimpact/atelier-harness</code></div>
 </section>
 
 <section class="ladder-section" aria-labelledby="tiers">

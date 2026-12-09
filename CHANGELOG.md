@@ -4,6 +4,16 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+- Brand kit in `brand/`: logo, mark, icons, favicons and the GitHub social preview, with colours and usage rules. The README header uses the logo, with a dark-mode version.
+- Plugin icon (`.claude-plugin/icon.png`, the cream tile) and a display name for the Claude plugin directory listing.
+- `scripts/check-directory.mjs`, run in CI: checks the repository against the Claude plugin directory's automated rules (manifest, name, README, licence, icon, file sizes and types, names, `.gitattributes`, pinned package launchers, hooks).
+- README section "What it runs, sends and fetches", for users and for the directory's security scan.
+
+### Changed
+- Every `npx` launcher in the skills, the project workflow template, CI and the docs names an exact version (Playwright 1.65.2, wait-on 9.5.1, serve 14.2.8, skills 1.10.1), as the plugin directory requires.
+- `docs/claude-directory.md` follows the current developer portal, with draft answers for its data-handling questions.
+
 ## [1.0.0] - 2026-12-09
 
 First stable release. Atelier decides how much process each change needs (risk tiers T0–T3), holds UI to a design bar with checks in a real browser, records proof in every PR, reviews with reviewers scaled to the tier, and makes launch videos voiced for each market. It installs into 25 coding agents, every quality gate also runs in CI, and an eval suite measures what the process costs at each tier. Within v1, commands, file formats and CI job names won't change in a breaking way. Skills marked beta work and are tested, but haven't all been proven in live use yet; their status lines say what's outstanding.

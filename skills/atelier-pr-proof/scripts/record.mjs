@@ -19,7 +19,7 @@
 //   --allow-console-errors  record console errors without failing
 //   --json              print proof.json
 //
-// Needs Playwright:  npm i -D playwright && npx playwright install chromium
+// Needs Playwright:  npm i -D playwright@1.65.2 && npx playwright@1.65.2 install chromium
 // ffmpeg (optional) turns the recording into an H.264 MP4 and a short GIF preview.
 //
 // Exit codes: 0 = story played with no errors, 1 = a step failed or errors were logged, 2 = could not run.
@@ -184,7 +184,7 @@ async function main() {
 
   let chromium;
   try { ({ chromium } = await import('playwright')); }
-  catch { console.error('Playwright is not installed. Run:  npm i -D playwright && npx playwright install chromium'); process.exit(2); }
+  catch { console.error('Playwright is not installed. Run:  npm i -D playwright@1.65.2 && npx playwright@1.65.2 install chromium'); process.exit(2); }
 
   const outDir = resolve(args.out ?? '.atelier/recordings', sb.name, args.label ?? '');
   rmSync(outDir, { recursive: true, force: true });

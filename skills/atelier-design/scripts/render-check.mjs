@@ -8,7 +8,7 @@
 //   node render-check.mjs --file ./dist/index.html --widths 375,768,1440 --out .atelier/screens
 //   node render-check.mjs --url http://localhost:3000/docs --ignore placeholder-copy   # skip a rule that doesn't apply
 //
-// Needs Playwright:  npm i -D playwright && npx playwright install chromium
+// Needs Playwright:  npm i -D playwright@1.65.2 && npx playwright@1.65.2 install chromium
 // Or point at an installed Chrome:  --browser /path/to/chrome   (or ATELIER_BROWSER=/path)
 //
 // Exit codes: 0 = no errors (warnings allowed), 1 = errors found, 2 = could not run.
@@ -27,7 +27,7 @@ let chromium;
 try {
   ({ chromium } = await import('playwright'));
 } catch {
-  console.error('Playwright is not installed. Run:  npm i -D playwright && npx playwright install chromium');
+  console.error('Playwright is not installed. Run:  npm i -D playwright@1.65.2 && npx playwright@1.65.2 install chromium');
   process.exit(2);
 }
 

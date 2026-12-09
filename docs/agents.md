@@ -42,7 +42,7 @@ Folders checked on 9 December 2026. The [skills CLI][skills] keeps the widest li
 - **Several agents:** `--agent claude,cursor,windsurf`. Folders shared by several agents are written once.
 - **Everything:** `--agent all` writes every folder in the table; in a project that means about a dozen hidden folders, so prefer `universal`.
 - **Claude Code users** can also install the plugin: `/plugin marketplace add 10xDigimpact/atelier-harness`, which adds the edit hooks too.
-- **Agents not listed:** if it reads Agent Skills, `npx skills add 10xDigimpact/atelier-harness -a <agent>` covers 70+ agents ([skills CLI][skills]).
+- **Agents not listed:** if it reads Agent Skills, `npx skills@1.10.1 add 10xDigimpact/atelier-harness -a <agent>` covers 70+ agents ([skills CLI][skills]).
 
 ## Agent-specific notes
 

@@ -20,6 +20,10 @@ jobs:
       - run: node scripts/validate-skills.mjs
       - name: Required checks match the workflows
         run: python3 -m pip install --quiet pyyaml && python3 scripts/check-ruleset.py
+      - name: Claude plugin directory rules
+        run: |
+          node scripts/test-check-directory.mjs
+          node scripts/check-directory.mjs
 
   render-check-selftest:
     name: render-check-selftest
@@ -31,8 +35,8 @@ jobs:
           node-version: 22
       - name: Install Playwright
         run: |
-          npm i --no-save playwright
-          npx playwright install --with-deps chromium
+          npm i --no-save playwright@1.65.2
+          npx playwright@1.65.2 install --with-deps chromium
       - name: Good fixture passes
         run: node skills/atelier-design/scripts/render-check.mjs --file tests/fixtures/render-check/good.html --out /tmp/rc-good
       - name: Bad fixture fails
