@@ -61,8 +61,8 @@ npx skills add 10xDigimpact/atelier-harness
 ```bash
 git clone https://github.com/10xDigimpact/atelier-harness.git
 cd atelier-harness
-./install.sh --agent claude      # or: codex | antigravity | copilot | cursor | gemini | all
-./install.sh --agent all --project /path/to/your/repo   # install into one project only
+./install.sh --agent claude      # or codex, cursor, gemini, copilot, windsurf ... (25 agents: ./install.sh --list)
+./install.sh --agent universal,claude --project /path/to/your/repo   # one project, read by most agents
 ```
 
 Then, inside your project, ask your agent:
