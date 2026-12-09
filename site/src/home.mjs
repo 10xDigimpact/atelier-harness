@@ -73,8 +73,16 @@ export async function home({ layout, skills, ROOT, REPO, esc, frontmatter, statu
     .replace(/<td><code>([^<]*)<\/code>/g, (_, p) => `<td><code>${p.replace(/\//g, '/<wbr>')}</code>`);
   const proof = md.parse(await sampleProof(ROOT)).replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>');
 
+  // The brand mark, large and quiet behind the hero, as on the social card. Paths come
+  // from brand/; the A takes a tone near the ground and the strap the accent.
+  const markPaths = [...readFileSync(join(ROOT, 'brand/svg/mark/mark-color.svg'), 'utf8').matchAll(/<path[^>]*d="([^"]+)"/g)].map(m => m[1]);
+  const heroMark = markPaths.length === 2
+    ? `<svg class="hero-mark" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><path class="frame" d="${markPaths[0]}"/><path class="strap" d="${markPaths[1]}"/></svg>`
+    : '';
+
   const body = `
 <section class="hero">
+  ${heroMark}
   <p class="eyebrow">Open source · MIT · Works with ${agentList.length} coding agents</p>
   <h1>From first commit<br>to launch day.</h1>
   <p class="hero-sub">Atelier is a harness for AI coding agents. It decides how much process each change needs, holds every screen to a senior designer's bar, puts a video of the change in the pull request, and turns finished features into launch videos voiced for your market.</p>

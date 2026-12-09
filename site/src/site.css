@@ -1,52 +1,52 @@
-/* Atelier Harness site. Direction: editorial atelier. Warm paper and ink, one vermilion
-   accent, a serif display face with a precise sans for text. Dials: expressiveness 3,
-   density 2 (docs 3), motion 1. Fonts are self-hosted, OFL-1.1: Fraunces, Instrument Sans,
+/* Atelier Harness site, on the brand in brand/README.md: cream ground, ink text, rust
+   accent on cream and coral only on ink. Headings in a bold, tight sans to sit with the
+   logo's lettering; mono for labels, as on the brand sheets. Dials: expressiveness 3,
+   density 2 (docs 3), motion 1. Fonts are self-hosted, OFL-1.1: Instrument Sans,
    JetBrains Mono (via Fontsource). */
 
-@font-face { font-family: "Fraunces"; src: url("fonts/fraunces.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Instrument Sans"; src: url("fonts/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
 
 :root {
-  --paper: #f6f2ea;
-  --paper-2: #ede6d8;
-  --surface: #fffdf8;
-  --ink: #1d1a15;
-  --ink-2: #4f483d;
-  --ink-3: #6b6457;
-  --line: #d9cfbd;
-  --accent: #b23a17;
-  --accent-ink: #fffaf3;
-  --accent-soft: #f3ddd2;
-  --accent-on-ink: #ff9a70;
+  --paper: #f4ecdd;
+  --paper-2: #ebe1cf;
+  --surface: #fbf7ef;
+  --ink: #161a20;
+  --ink-2: #3d434d;
+  --ink-3: #5a606a;
+  --line: #dccfb8;
+  --accent: #a8431f;
+  --accent-ink: #f4ecdd;
+  --accent-soft: #efd9cc;
+  --accent-on-ink: #f0765a;
   --ok: #2f6b3a;
   --warn: #8a5a00;
 
-  --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --display: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --text: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px; --s10: 128px;
   --radius: 10px;
   --radius-lg: 16px;
-  --shadow: 0 1px 0 rgb(29 26 21 / 0.04), 0 12px 32px -18px rgb(29 26 21 / 0.25);
+  --shadow: 0 1px 0 rgb(22 26 32 / 0.04), 0 12px 32px -18px rgb(22 26 32 / 0.25);
   --fast: 150ms;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #15130f;
-    --paper-2: #1e1b16;
-    --surface: #1b1814;
-    --ink: #f1ebe0;
-    --ink-2: #c4bcae;
-    --ink-3: #a39b8c;
-    --line: #38322a;
-    --accent: #ff8f61;
-    --accent-ink: #1a0f09;
-    --accent-soft: #3a2318;
-    --accent-on-ink: #b23a17;
+    --paper: #161a20;
+    --paper-2: #1e232b;
+    --surface: #1b2027;
+    --ink: #f4ecdd;
+    --ink-2: #cbc3b4;
+    --ink-3: #a59f94;
+    --line: #2f353f;
+    --accent: #f0765a;
+    --accent-ink: #161a20;
+    --accent-soft: #3b2520;
+    --accent-on-ink: #a8431f;
     --ok: #8fd19a;
     --warn: #f0c36a;
     --shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 16px 40px -20px rgb(0 0 0 / 0.7);
@@ -71,8 +71,10 @@ pre code { font-size: 0.84rem; }
 
 /* Top bar */
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--s5); padding: var(--s3) clamp(var(--s4), 4vw, var(--s7)); background: color-mix(in oklab, var(--paper) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-.brand { display: inline-flex; align-items: center; gap: var(--s2); color: var(--ink); text-decoration: none; font: 600 1.05rem/1 var(--display); letter-spacing: -0.01em; }
-.brand .mark { width: 28px; height: 28px; color: var(--accent); }
+.brand { display: inline-flex; align-items: center; text-decoration: none; }
+.brand img { display: block; height: 28px; width: auto; }
+.brand .logo-dark { display: none; }
+@media (prefers-color-scheme: dark) { .brand .logo-light { display: none; } .brand .logo-dark { display: block; } }
 .top-links { display: flex; gap: var(--s5); margin-left: auto; }
 .top-links a { color: var(--ink-2); text-decoration: none; font-weight: 500; font-size: 0.95rem; padding: var(--s2) 0; }
 .top-links a:hover { color: var(--ink); }
@@ -84,18 +86,25 @@ pre code { font-size: 0.84rem; }
 .button.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .button.ghost:hover { background: var(--ink); color: var(--paper); }
 
-.eyebrow { font: 600 0.78rem/1.4 var(--text); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 var(--s3); }
-.badge { display: inline-block; font: 600 0.75rem/1 var(--text); letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 7px; border-radius: 999px; border: 1px solid currentColor; vertical-align: middle; }
-.badge-beta { color: var(--ok); }
+.eyebrow { font: 500 0.78rem/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 0 0 var(--s3); }
+.badge { display: inline-block; font: 600 0.75rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 7px; border-radius: 999px; border: 1px solid currentColor; vertical-align: middle; }
+.badge-beta { color: var(--warn); }
 .badge-draft { color: var(--warn); }
-.badge-stable { color: var(--accent); }
+.badge-stable { color: var(--ok); }
 
 /* ---------- Home ---------- */
 .home main > section { padding: var(--s9) clamp(var(--s4), 6vw, var(--s9)); max-width: 1280px; margin: 0 auto; }
 .home main > section + section { border-top: 1px solid var(--line); }
 
 .hero { padding-top: var(--s10) !important; padding-bottom: var(--s9) !important; }
-.hero h1 { font: 500 clamp(3rem, 8.4vw, 7.25rem)/0.95 var(--display); font-variation-settings: "opsz" 144, "SOFT" 30; letter-spacing: -0.035em; margin: 0 0 var(--s6); max-width: 12ch; }
+.hero { position: relative; isolation: isolate; }
+.hero > :not(.hero-mark) { position: relative; z-index: 1; }
+.hero-mark { position: absolute; z-index: 0; right: max(-6%, calc((100% - 100vw) / 2)); top: 50%; width: min(38vw, 600px); height: auto; transform: translateY(-46%); pointer-events: none; }
+.hero-mark .frame { fill: var(--paper-2); }
+.hero-mark .strap { fill: var(--accent); }
+@media (prefers-color-scheme: dark) { .hero-mark .frame { fill: #232933; } }
+@media (max-width: 1359px) { .hero-mark { display: none; } }
+.hero h1 { font: 700 clamp(3rem, 8vw, 6.75rem)/0.96 var(--display); font-stretch: 88%; letter-spacing: -0.045em; margin: 0 0 var(--s6); max-width: 12ch; }
 .hero-sub { font-size: clamp(1.1rem, 1.6vw, 1.3rem); line-height: 1.55; color: var(--ink-2); max-width: 56ch; margin: 0 0 var(--s6); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-bottom: var(--s6); }
 .install { display: inline-flex; align-items: center; gap: var(--s3); max-width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3) var(--s4); box-shadow: var(--shadow); }
@@ -103,7 +112,7 @@ pre code { font-size: 0.84rem; }
 .install .prompt { font-family: var(--mono); color: var(--accent); }
 
 .section-head { max-width: 62ch; margin-bottom: var(--s7); }
-.section-head h2, .split h2, .cta h2 { font: 500 clamp(2rem, 4.2vw, 3.25rem)/1.04 var(--display); font-variation-settings: "opsz" 120; letter-spacing: -0.025em; margin: 0 0 var(--s4); }
+.section-head h2, .split h2, .cta h2 { font: 700 clamp(2rem, 4.2vw, 3.25rem)/1.04 var(--display); font-stretch: 88%; letter-spacing: -0.035em; margin: 0 0 var(--s4); }
 .section-head p, .split-copy p, .cta p { color: var(--ink-2); font-size: 1.08rem; }
 
 /* The tier ladder: four rungs that step up as the process grows. */
@@ -116,7 +125,7 @@ pre code { font-size: 0.84rem; }
 .rung-head { display: flex; align-items: baseline; gap: var(--s3); margin-bottom: var(--s4); padding-bottom: var(--s4); border-bottom: 1px solid var(--line); }
 .rung-3 .rung-head { border-color: color-mix(in oklab, var(--paper) 25%, transparent); }
 .rung-3 .tier, .rung-3 li.plus::before { color: var(--accent-on-ink); }
-.tier { font: 600 2.6rem/1 var(--display); letter-spacing: -0.03em; color: var(--accent); }
+.tier { font: 700 2.6rem/1 var(--display); font-stretch: 88%; letter-spacing: -0.04em; color: var(--accent); }
 .tier-name { font-weight: 600; }
 .rung ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); font-size: 0.95rem; line-height: 1.4; }
 .rung li { padding-left: var(--s5); position: relative; }
@@ -161,7 +170,7 @@ pre code { font-size: 0.84rem; }
 .cta h2 { max-width: 16ch; }
 
 .notfound { padding: var(--s10) clamp(var(--s4), 6vw, var(--s9)); max-width: 760px; }
-.notfound h1 { font: 500 clamp(2.5rem, 6vw, 4.5rem)/1 var(--display); letter-spacing: -0.03em; margin: 0 0 var(--s4); }
+.notfound h1 { font: 700 clamp(2.5rem, 6vw, 4.5rem)/1 var(--display); font-stretch: 88%; letter-spacing: -0.04em; margin: 0 0 var(--s4); }
 
 /* ---------- Docs ---------- */
 .docs-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr) 220px; gap: var(--s7); max-width: 1440px; margin: 0 auto; padding: 0 clamp(var(--s4), 3vw, var(--s7)); }
@@ -178,8 +187,8 @@ pre code { font-size: 0.84rem; }
 .toc .d3 a { padding-left: var(--s3); }
 
 .doc { padding: var(--s7) 0 var(--s9); min-width: 0; max-width: 76ch; }
-.doc h1 { font: 500 clamp(2.25rem, 4.6vw, 3.25rem)/1.05 var(--display); font-variation-settings: "opsz" 120; letter-spacing: -0.03em; margin: 0 0 var(--s5); overflow-wrap: anywhere; }
-.doc h2 { font: 500 1.75rem/1.2 var(--display); letter-spacing: -0.015em; margin: var(--s8) 0 var(--s4); }
+.doc h1 { font: 700 clamp(2.25rem, 4.6vw, 3.25rem)/1.05 var(--display); font-stretch: 88%; letter-spacing: -0.035em; margin: 0 0 var(--s5); overflow-wrap: anywhere; }
+.doc h2 { font: 700 1.6rem/1.2 var(--display); font-stretch: 90%; letter-spacing: -0.025em; margin: var(--s8) 0 var(--s4); }
 .doc h3 { font: 600 1.15rem/1.3 var(--text); margin: var(--s6) 0 var(--s3); }
 .doc h4 { font: 600 1rem/1.3 var(--text); margin: var(--s5) 0 var(--s2); }
 .doc h1, .doc h2, .doc h3, .doc h4 { position: relative; }

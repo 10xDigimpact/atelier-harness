@@ -4,6 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+- The docs site uses the brand: the logo in the header (reversed in dark mode), the brand favicon and app icon, the cream, ink, rust and coral palette, the social preview as the link-preview card, and the mark behind the home page's hero on wide screens. Headings are set in a bold, tight sans to sit with the logo, and labels in mono. Fraunces is no longer used. The logo, icons and social card are copied from `brand/` when the site is built, and a site test fails if they differ. (#54)
+
 ## [1.1.0] - 2026-12-09
 
 Ready for the Claude plugin directory: the brand's icon and logo, a README section on what Atelier runs and sends, every package launcher pinned to an exact version, and a CI check for the directory's rules.

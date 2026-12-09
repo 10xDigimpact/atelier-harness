@@ -67,7 +67,21 @@ const doubled = pages.filter(f => /&amp;(quot|#39|lt|gt|amp);/.test(readFileSync
 ok(doubled.length === 0, `no double-escaped text${doubled.length ? ': ' + doubled.map(f => f.slice(OUT.length + 1)).join(', ') : ''}`);
 
 // Fonts and assets are self-hosted.
-for (const font of ['fraunces', 'instrument-sans', 'jetbrains-mono']) ok(statSync(join(OUT, 'assets/fonts', `${font}.woff2`)).size > 10000, `${font} font is self-hosted`);
+for (const font of ['instrument-sans', 'jetbrains-mono']) ok(statSync(join(OUT, 'assets/fonts', `${font}.woff2`)).size > 10000, `${font} font is self-hosted`);
+
+// Brand: the site's logo, icons and social card are the files in brand/, unchanged,
+// and the palette is the brand's.
+for (const [asset, src] of Object.entries({ 'logo.svg': 'svg/logo/logo-horizontal-color.svg', 'logo-reversed.svg': 'svg/logo/logo-horizontal-reversed.svg', 'favicon.svg': 'svg/favicon/favicon.svg', 'favicon-32.png': 'png/favicon/favicon-32.png', 'apple-touch-icon.png': 'png/icon/icon-cream-square-1024.png', 'social.png': 'png/social/github-social-preview.png' })) {
+  ok(readFileSync(join(OUT, 'assets', asset)).equals(readFileSync(join(ROOT, 'brand', src))), `assets/${asset} is brand/${src}`);
+}
+const css = readFileSync(join(OUT, 'assets/site.css'), 'utf8').toLowerCase();
+for (const [name, hex] of [['cream', '#f4ecdd'], ['ink', '#161a20'], ['rust', '#a8431f'], ['coral', '#f0765a']]) ok(css.includes(hex), `the CSS uses the brand ${name} (${hex})`);
+ok(!css.includes('fraunces'), 'the CSS no longer loads Fraunces');
+for (const f of pages) {
+  const html = readFileSync(f, 'utf8'), rel = f.slice(OUT.length + 1);
+  ok(/<a class="brand"[^>]*><img class="logo-light"[^>]*alt="Atelier Harness"[^>]*><img class="logo-dark"/.test(html), `${rel}: header shows the brand logo, light and dark`);
+  ok(/<meta property="og:image" content="https:\/\/[^"]+\/assets\/social\.png">/.test(html), `${rel}: link previews use the brand social card (absolute URL)`);
+}
 ok(!/fonts\.googleapis|fonts\.gstatic/.test(readFileSync(join(OUT, 'assets/site.css'), 'utf8')), 'no third-party font requests');
 
 // Atelier's own design detector on the built site.
