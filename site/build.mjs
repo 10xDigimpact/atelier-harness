@@ -35,6 +35,7 @@ export const PAGES = [
   { group: 'Project', src: 'GOVERNANCE.md', out: 'project/governance.html', title: 'Governance' },
   { group: 'Project', src: 'AI_POLICY.md', out: 'project/ai-policy.html', title: 'AI policy' },
   { group: 'Project', src: 'SECURITY.md', out: 'project/security.html', title: 'Security' },
+  { group: 'Project', src: 'site/content/privacy.md', out: 'project/privacy.html', title: 'Privacy' },
   { group: 'Project', src: 'CODE_OF_CONDUCT.md', out: 'project/code-of-conduct.html', title: 'Code of conduct' },
 ].filter(p => existsSync(join(ROOT, p.src)));
 const BY_SRC = Object.fromEntries(PAGES.map(p => [p.src, p]));
@@ -159,7 +160,7 @@ ${onThisPage}
 </div>
 <footer class="footer">
   <p>Atelier Harness is open source under the <a href="${REPO}/blob/main/LICENSE">MIT licence</a>. Built by <a href="https://digimpact.tech" rel="noopener">Digimpact Technologies</a>.</p>
-  <p><a href="${REPO}">GitHub</a> · <a href="${r('project/changelog.html')}">Changelog</a> · <a href="${r('project/security.html')}">Security</a></p>
+  <p><a href="${REPO}">GitHub</a> · <a href="${r('project/changelog.html')}">Changelog</a> · <a href="${r('project/security.html')}">Security</a> · <a href="${r('project/privacy.html')}">Privacy</a></p>
 </footer>
 </body>
 </html>

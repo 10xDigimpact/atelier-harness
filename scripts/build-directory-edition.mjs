@@ -63,6 +63,7 @@ When you ask for it, a skill may ask Claude to read or change files in your proj
 
 - Documentation: ${DOCS}
 - Source, full install and issues: ${REPO}
+- Privacy: ${DOCS}project/privacy.html
 - Licence: MIT (see LICENSE)
 `;
 }
@@ -120,6 +121,10 @@ export function build(out) {
     license: rootManifest.license,
     homepage: DOCS,
     repository: rootManifest.repository,
+    // Listing links the developer portal reads (its Listing step asks for these).
+    documentationUrl: `${DOCS}docs/getting-started.html`,
+    privacyPolicyUrl: `${DOCS}project/privacy.html`,
+    supportUrl: `${REPO}/issues`,
     keywords: rootManifest.keywords,
   };
   files['.claude-plugin/plugin.json'] = JSON.stringify(manifest, null, 2) + '\n';

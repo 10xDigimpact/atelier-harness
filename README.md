@@ -142,7 +142,7 @@ Atelier is instructions and scripts that run on your machine or in your CI. Noth
 | Project CI workflow (from `atelier-init`) | Runs the checks and, if you add a key, AI reviews of each pull request | The pull request's diff to the review provider whose key you add (Anthropic, OpenAI, Cursor or Google). Choosing Cursor installs Cursor's CLI from `cursor.com` in CI |
 | Installers and setup | `install.sh` copies skill folders; setup steps install Playwright (`playwright@1.65.2`) and, for launch videos, Remotion from npm | Package downloads from npm. Remotion also downloads a headless Chrome for rendering, unless you pass `--browser` with your own |
 
-Keys are read from your environment or CI secrets, used only for the provider they belong to, and never written to files. All code is readable source in this repository.
+Keys are read from your environment or CI secrets, used only for the provider they belong to, and never written to files. All code is readable source in this repository. The [privacy page](https://10xdigimpact.github.io/atelier-harness/project/privacy.html) covers the same ground, plus the docs site.
 
 ## Standing on shoulders
 
