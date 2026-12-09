@@ -39,6 +39,8 @@ Create `.atelier/storyboards/` with one storyboard for the product's main flow (
 
 Add `.atelier/cache/`, `.atelier/recordings/`, `.atelier/screens/`, `.atelier/harness/` and `.atelier/plan.md` to `.gitignore` (the plan is per task; its content goes into the PR description). Never commit secrets, personal preferences or generated files.
 
+`{{ATELIER_REF}}` in `atelier.yml` is the Atelier version the project's CI uses. Find the latest release with `git ls-remote --tags https://github.com/10xDigimpact/atelier-harness.git 'v*'` and use its major tag (for example `v1`), so the project gets fixes without breaking changes. If there is no release yet, use `main` and list it under "Assumptions". For regulated projects that must review every change to their CI, use the exact tag (for example `v1.0.0`).
+
 **Before moving on, search the written files for placeholders (the pattern `\{\{[A-Z0-9_]+\}\}`). None may remain.** GitHub's own `${{ ... }}` expressions in `atelier.yml` are not placeholders; leave them. If a value is unknown, write the best assumption and list it under "Assumptions" in `docs/PRODUCT.md`.
 
 ## 2b. Offer a code graph (optional, larger codebases)

@@ -59,6 +59,14 @@ A required check must run on every pull request, or it blocks the PRs it skips. 
 
 Propose them as an RFC in GitHub Discussions (category "RFC") and allow 7 days for comment before opening the PR.
 
+## Releasing
+
+Maintainers release from `main` once the changes for a version are merged:
+
+1. Open a PR that runs `node scripts/release.mjs bump X.Y.Z`. It sets the version in `.claude-plugin/plugin.json` and turns the changelog's "Unreleased" section into "X.Y.Z" with today's date. Choose the number by [Semantic Versioning](https://semver.org): a breaking change to a skill's inputs, outputs, file formats or CI jobs raises MAJOR.
+2. Merge it, then publish a GitHub release with the tag `vX.Y.Z` on `main` (**Releases → Draft a new release**). Leave the notes empty to fill them from the changelog.
+3. The `release` workflow checks that the tag, the plugin version and the changelog agree, and moves the major tag (`v1`) to the new release. Projects pinned to `v1` pick it up on their next CI run.
+
 ## Code of Conduct
 
 Participation is governed by our [Code of Conduct](CODE_OF_CONDUCT.md).
