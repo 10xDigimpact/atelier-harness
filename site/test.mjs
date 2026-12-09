@@ -62,6 +62,16 @@ for (const n of readdirSync(join(ROOT, 'skills')).filter(d => existsSync(join(RO
   ok(st === 'stable' || st === 'beta', `${n}: status is stable or beta (${st})`);
 }
 
+// The directory edition's listing links (plugin.json) point at pages this site builds.
+{
+  const edition = JSON.parse(readFileSync(join(ROOT, 'plugin/.claude-plugin/plugin.json'), 'utf8'));
+  for (const key of ['privacyPolicyUrl', 'documentationUrl', 'homepage']) {
+    const url = edition[key] ?? '';
+    const path = url.replace(/^https:\/\/10xdigimpact\.github\.io\/atelier-harness\//, '') || 'index.html';
+    ok(url.startsWith('https://10xdigimpact.github.io/atelier-harness/') && existsSync(join(OUT, path)), `plugin.json ${key} is a page on this site (${path})`);
+  }
+}
+
 // Nothing is escaped twice (e.g. &amp;quot; shows as &quot; on the page).
 const doubled = pages.filter(f => /&amp;(quot|#39|lt|gt|amp);/.test(readFileSync(f, 'utf8')));
 ok(doubled.length === 0, `no double-escaped text${doubled.length ? ': ' + doubled.map(f => f.slice(OUT.length + 1)).join(', ') : ''}`);
