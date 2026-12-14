@@ -28,6 +28,8 @@ jobs:
         run: |
           node scripts/build-directory-edition.mjs --check
           node scripts/check-directory.mjs --edition plugin
+      - name: Claude kit (uploadable skills and the design project) builds and passes its tests
+        run: node scripts/test-claude-kit.mjs
 
   render-check-selftest:
     name: render-check-selftest

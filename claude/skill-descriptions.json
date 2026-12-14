@@ -1,0 +1,14 @@
+{
+  "about": "Descriptions used when the skills are packaged for upload to Claude (claude.ai limits them to 200 characters; the skills' own descriptions are longer). scripts/build-claude-kit.mjs fails if a skill is missing here or a description is too long.",
+  "skills": {
+    "atelier-design": "Make any user interface award-grade, from brief and design direction to tokens, build, self-check and critique. Use for landing pages, websites, app screens, dashboards, components or prototypes.",
+    "atelier-evaluate": "Check a change does what its plan promised by using the product as a user would, criterion by criterion. Use for bigger changes before review or merge.",
+    "atelier-init": "Set up a project to use Atelier Harness, with a product brief, design system, risk map, agent instructions and CI. Use when starting a project or adding Atelier to one.",
+    "atelier-launch-video": "Make a marketing-ready B2B SaaS launch video for a finished feature group, with cuts, captions and voiceover per market. Use when features are ready to announce.",
+    "atelier-pr-proof": "Prove a change works by recording it running in a real browser and attaching the video and screenshots to the pull request. Use for any change a user can see.",
+    "atelier-review": "Review a change with reviewers scaled to its risk (correctness, tests, standards, design, security) and give a clear merge verdict. Use on a diff, PR, screen or code.",
+    "atelier-router": "Decide how much process a coding task needs. Use before any coding task to set the risk tier, T0 to T3, from what it touches and RISK.md, and the steps that tier requires.",
+    "atelier-scope-guard": "Keep a change inside its plan. Use after editing and before a pull request to compare changed files with the plan's Planned files and flag anything unplanned.",
+    "atelier-voice": "Choose and produce voiceover for launch videos across accents and languages, including African English accents and Arabic dialects. Use with atelier-launch-video."
+  }
+}

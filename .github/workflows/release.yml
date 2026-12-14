@@ -1,6 +1,7 @@
 # Runs when a maintainer publishes a GitHub release (tag vMAJOR.MINOR.PATCH).
 # Checks the tag against the plugin version and the changelog, fills empty release notes
-# from the changelog, and moves the major tag (v1, v2, ...) that projects pin to.
+# from the changelog, attaches the Claude kit (a .skill file per skill and the design project
+# kit), and moves the major tag (v1, v2, ...) that projects pin to.
 name: release
 
 on:
@@ -8,7 +9,7 @@ on:
     types: [published]
 
 permissions:
-  contents: write   # update the release notes and move the major tag
+  contents: write   # update the release notes, attach files and move the major tag
 
 jobs:
   release:
@@ -37,6 +38,14 @@ jobs:
             gh release edit "$TAG" --notes-file /tmp/notes.md
             echo "Release notes filled from CHANGELOG.md"
           fi
+      - name: Attach the Claude kit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          node scripts/build-claude-kit.mjs
+          gh release upload "$TAG" dist/claude/skills/*.skill dist/claude/atelier-design-project.zip --clobber
+          echo "Attached $(ls dist/claude/skills | wc -l) skills and the design project kit"
       - name: Move the major tag
         if: ${{ !github.event.release.prerelease }}
         env:
