@@ -22,12 +22,20 @@
 // Options:
 //   --pr N             pull request number (default: from GITHUB_EVENT_PATH in Actions)
 //   --repo OWNER/NAME  default: GITHUB_REPOSITORY, or the current repository
+//   --gitlab           post to a GitLab merge request with glab instead of GitHub
+//   --mr IID           merge request number on GitLab (or CI_MERGE_REQUEST_IID)
+//   --project PATH     GitLab project path or ID (default: the current repository)
 //   --artifact-url URL link shown for the full files (CI artifact, preview storage)
 //   --no-media         post the summary only
 //   --yes              post the comment (otherwise only draft.md is written)
 //   --dry-run          print the body and the gh command; write and post nothing
 //   --strict           exit 1 unless the comment was posted with its media (default: warn and exit 0;
 //                      the recorder is the check, publishing is reporting)
+//
+// GitLab: --gitlab --mr IID [--project GROUP/NAME]. Each file goes to the project's
+// uploads API through `glab api --form`, then one note is posted on the merge request
+// and earlier proof notes are deleted. GitLab plays an image link to a video inline.
+// https://docs.gitlab.com/api/project_markdown_uploads/  https://docs.gitlab.com/user/markdown/
 //
 // Exit codes: 0 posted, drafted or dry run, 1 with --strict when the media or the comment could not be posted, 2 bad input.
 
@@ -61,12 +69,12 @@ function read(dir) { return { proof: JSON.parse(readFileSync(join(dir, 'proof.js
 
 // Returns { body, attach: [paths], skipped: [notes] }. Media references use the same path
 // strings as --attach, so the CLI swaps each one for its uploaded URL.
-export function buildBody(proofs, { media = true, artifactUrl = null, limits = LIMITS } = {}) {
+export function buildBody(proofs, { media = true, artifactUrl = null, limits = LIMITS, only = null } = {}) {
   const attach = [], skipped = [];
   const use = (dir, file, kind) => {
     if (!media || !file) return null;
     const p = join(dir, file);
-    if (!existsSync(p)) return null;
+    if (!existsSync(p) || (only && !only.has(p))) return null;
     const size = statSync(p).size;
     if (size > limits[kind]) { skipped.push(`${file} (${(size / 1048576).toFixed(1)} MB) is over GitHub's ${limits[kind] / 1048576} MB limit`); return null; }
     attach.push(p);
@@ -131,8 +139,8 @@ function groupByName(proofs) {
 
 // The draft shown to the user before anything leaves the machine: the comment as it will
 // read, then every file that would be uploaded with its size.
-export function buildDraft({ body, attach, skipped }, { pr = null, repo = null } = {}) {
-  const where = pr ? `PR #${pr}${repo ? ` in ${repo}` : ''}` : 'the pull request';
+export function buildDraft({ body, attach, skipped }, { pr = null, repo = null, gitlab = false } = {}) {
+  const where = gitlab ? (pr ? `merge request !${pr}${repo ? ` in ${repo}` : ''}` : 'the merge request') : (pr ? `PR #${pr}${repo ? ` in ${repo}` : ''}` : 'the pull request');
   const lines = [
     `<!-- Draft of the proof comment for ${where}. Nothing has been posted. -->`,
     '',
@@ -140,7 +148,7 @@ export function buildDraft({ body, attach, skipped }, { pr = null, repo = null }
     '',
     '---',
     '',
-    `**Files that would be uploaded to GitHub (${attach.length}):**`,
+    `**Files that would be uploaded to ${gitlab ? 'GitLab' : 'GitHub'} (${attach.length}):**`,
     '',
     ...(attach.length ? attach.map(a => `- \`${a}\` (${(statSync(a).size / 1048576).toFixed(1)} MB)`) : ['- none']),
     ...(skipped.length ? ['', `Left out: ${skipped.join('; ')}.`] : []),
@@ -175,36 +183,41 @@ function removeOldProofComments(repo, pr, keepId) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help || !args._.length) {
-    console.log('Usage: publish.mjs [--pr N] [--repo OWNER/NAME] [--artifact-url URL] [--no-media] [--yes] [--dry-run] [--strict] PROOF_DIR...');
+    console.log('Usage: publish.mjs [--pr N] [--repo OWNER/NAME] [--artifact-url URL] [--no-media] [--yes] [--dry-run] [--strict] PROOF_DIR...\n       publish.mjs --gitlab [--mr IID] [--project PATH] [--artifact-url URL] [--no-media] [--yes] [--dry-run] PROOF_DIR...');
     process.exit(args.help ? 0 : 2);
   }
   let proofs;
   try { proofs = loadProofs(args._); } catch (e) { console.error(e.message); process.exit(2); }
 
-  const canAttach = !args['no-media'] && (args['dry-run'] || ghSupportsAttach());
-  const { body, attach, skipped } = buildBody(proofs, { media: canAttach, artifactUrl: args['artifact-url'] ?? null });
+  const canAttach = !args['no-media'] && (args['dry-run'] || args.gitlab || ghSupportsAttach());
+  const limits = args.gitlab ? { image: Infinity, video: Infinity } : LIMITS;
+  const { body, attach, skipped } = buildBody(proofs, { media: canAttach, artifactUrl: args['artifact-url'] ?? null, limits });
   const note = !args['no-media'] && !canAttach ? 'GitHub CLI 2.99 or later is needed to attach media; posting the summary only.' : null;
   const finalBody = note ? body.replace('<sub>', `${note}\n\n<sub>`) : body;
 
-  const pr = args.pr ?? prFromEvent();
+  const pr = args.gitlab ? (args.mr ?? args.pr ?? process.env.CI_MERGE_REQUEST_IID ?? null) : (args.pr ?? prFromEvent());
   const repo = args.repo ?? process.env.GITHUB_REPOSITORY ?? null;
   const ghArgs = ['pr', 'comment', String(pr ?? '<PR>'), ...(repo ? ['--repo', repo] : []), '--body-file', '<body.md>', ...attach.flatMap(a => ['--attach', a])];
 
   if (args['dry-run']) {
     console.log(finalBody);
-    console.log(`---\ngh ${ghArgs.join(' ')}`);
+    if (args.gitlab) {
+      const proj = gitlabProject(args.project ?? process.env.CI_PROJECT_ID);
+      console.log(`---\n${attach.map(a => `glab api --method POST projects/${proj}/uploads --form file=@${a}`).join('\n')}\nglab api --method POST projects/${proj}/merge_requests/${pr ?? '<MR>'}/notes --input <note.json>`);
+    } else console.log(`---\ngh ${ghArgs.join(' ')}`);
     if (skipped.length) console.log(`skipped: ${skipped.join('; ')}`);
     process.exit(0);
   }
   if (!args.yes) {
     const draftFile = join(resolve(args._[0]), 'draft.md');
-    writeFileSync(draftFile, buildDraft({ body: finalBody, attach, skipped }, { pr, repo }));
+    writeFileSync(draftFile, buildDraft({ body: finalBody, attach, skipped }, { pr, repo: args.gitlab ? args.project ?? null : repo, gitlab: !!args.gitlab }));
     console.log(`Draft written: ${draftFile}`);
     console.log(`  would attach: ${attach.length ? attach.map(a => basename(a)).join(', ') : 'none'}`);
     console.log('Nothing posted. Show the user the draft and the files; once they agree, run again with --yes.');
     if (process.env.GITHUB_ACTIONS) console.log('::notice::Proof comment drafted, not posted. Add --yes to the publish step to post from CI.');
     process.exit(0);
   }
+  if (args.gitlab) return publishGitlab(proofs, args);
   if (!pr) { console.error('Give --pr N (or run on a pull_request event in GitHub Actions)'); process.exit(2); }
   if (note) console.log(`::warning::${note}`);
 
@@ -249,6 +262,71 @@ function main() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// GitLab
+// ---------------------------------------------------------------------------
+
+export function gitlabProject(project) {
+  if (!project) return ':id'; // glab fills it in from the current repository
+  return /^\d+$/.test(project) ? project : encodeURIComponent(project);
+}
+
+function glab(argv, run = execFileSync) {
+  return run('glab', ['api', ...argv], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+// Uploads each file; returns { urls: Map(path -> url), failed: [notes] }.
+export function uploadGitlab(paths, project, run = execFileSync) {
+  const urls = new Map(), failed = [];
+  for (const p of paths) {
+    try {
+      const res = JSON.parse(glab(['--method', 'POST', `projects/${project}/uploads`, '--form', `file=@${p}`], run));
+      if (!res.url) throw new Error('no url in the response');
+      urls.set(p, res.url);
+    } catch (e) { failed.push(`${basename(p)} (${firstLines(e)})`); }
+  }
+  return { urls, failed };
+}
+
+export function swapPaths(body, urls) {
+  let out = body;
+  for (const [p, url] of urls) out = out.split(`(${p})`).join(`(${url})`);
+  return out;
+}
+
+function publishGitlab(proofs, args) {
+  const mr = args.mr ?? args.pr ?? process.env.CI_MERGE_REQUEST_IID;
+  if (!mr) { console.error('Give --mr IID (or run in a GitLab merge request pipeline)'); process.exit(2); }
+  const project = gitlabProject(args.project ?? process.env.CI_PROJECT_ID);
+  const artifactUrl = args['artifact-url'] ?? null;
+
+  // GitHub's 10 MB limits don't apply here; the instance refuses what is too big, and
+  // that file is left out.
+  const media = !args['no-media'];
+  const all = buildBody(proofs, { media, artifactUrl, limits: { image: Infinity, video: Infinity } });
+  const { urls, failed } = uploadGitlab(all.attach, project);
+  let body = swapPaths(buildBody(proofs, { media, artifactUrl, limits: { image: Infinity, video: Infinity }, only: new Set(urls.keys()) }).body, urls);
+  if (failed.length) body = body.replace('<sub>', `Not uploaded: ${failed.join('; ')}.\n\n<sub>`);
+  body = body.replace('Each push replaces this comment.', 'Each push replaces this note.');
+
+  const notes = `projects/${project}/merge_requests/${mr}/notes`;
+  const input = join(mkdtempSync(join(tmpdir(), 'atelier-proof-')), 'note.json');
+  writeFileSync(input, JSON.stringify({ body }));
+  let newId;
+  try {
+    newId = String(JSON.parse(glab(['--method', 'POST', notes, '--input', input, '-H', 'Content-Type: application/json'])).id);
+  } catch (e) { return fail(`Could not post the proof note: ${firstLines(e)}`, args.strict); }
+  let removed = 0;
+  try {
+    const old = glab(['--paginate', `${notes}?per_page=100`, '--output', 'ndjson']).split('\n').filter(Boolean).map(l => JSON.parse(l))
+      .filter(n => String(n.id) !== newId && String(n.body ?? '').includes(MARKER));
+    for (const n of old) { try { glab(['--method', 'DELETE', `${notes}/${n.id}`]); removed++; } catch { /* not ours */ } }
+  } catch { /* listing failed; the new note is up */ }
+  console.log(`Posted proof to merge request !${mr}${removed ? ` (replaced ${removed} earlier note(s))` : ''}`);
+  console.log(`  uploaded: ${urls.size ? [...urls.keys()].map(a => basename(a)).join(', ') : 'none'}${failed.length ? `; not uploaded: ${failed.length}` : ''}`);
+  process.exit(failed.length && args.strict ? 1 : 0);
+}
+
 function fail(msg, strict) {
   console.log(`::warning::${msg}`);
   process.exit(strict ? 1 : 0);
@@ -261,7 +339,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') o.help = true;
-    else if (['--no-media', '--dry-run', '--strict', '--yes'].includes(a)) o[a.slice(2)] = true;
+    else if (['--no-media', '--dry-run', '--strict', '--yes', '--gitlab'].includes(a)) o[a.slice(2)] = true;
     else if (a.startsWith('--')) o[a.slice(2)] = argv[++i];
     else o._.push(a);
   }

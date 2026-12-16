@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync, rmSync, readFileSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { loadProofs, buildBody, buildDraft, ghSupportsAttach, MARKER } from '../skills/atelier-pr-proof/scripts/publish.mjs';
+import { loadProofs, buildBody, buildDraft, ghSupportsAttach, MARKER, gitlabProject, swapPaths } from '../skills/atelier-pr-proof/scripts/publish.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const tmp = '/tmp/atelier-publish-test';
@@ -149,6 +149,41 @@ const r7 = spawnSync(process.execPath, [pub, '--yes', '--repo', 'o/r', one], { e
 ok(r7.status === 2 && r7.stderr.includes('Give --pr N'), `--yes without a PR number exits 2 (exit ${r7.status})`);
 for (const f of ['.github/workflows/pr-proof-publish.yml', 'skills/atelier-init/templates/atelier.yml'])
   ok(/publish\.mjs \\\n\s+--yes /.test(readFileSync(join(root, f), 'utf8')), `${f} posts with --yes`);
+
+// 11. GitLab: uploads through glab, one note, earlier proof notes replaced. Uses a fake glab.
+ok(gitlabProject('acme/web app') === 'acme%2Fweb%20app' && gitlabProject('42') === '42' && gitlabProject(undefined) === ':id', 'project path encoded, numeric ID kept, current repo by default');
+ok(swapPaths('![](/a/x.mp4) and ![b](/a/x.mp4)', new Map([['/a/x.mp4', '/uploads/z/x.mp4']])) === '![](/uploads/z/x.mp4) and ![b](/uploads/z/x.mp4)', 'every reference to an uploaded file is swapped for its URL');
+const glLog = join(tmp, 'glab.log'), glPosted = join(tmp, 'gl-note.json');
+writeFileSync(join(bin, 'glab'), [
+  '#!/bin/sh',
+  `echo "$*" >> ${glLog}`,
+  'case "$*" in',
+  '  *"/uploads --form file=@"*final-w1440.png) echo "413 Request Entity Too Large" >&2; exit 1 ;;',
+  '  *"/uploads --form file=@"*) f="${6#file=@}"; echo "{\\"url\\":\\"/uploads/abc/$(basename "$f")\\"}"; exit 0 ;;',
+  `  *"/notes --input "*) cp "$6" ${glPosted}; echo '{"id":999}'; exit 0 ;;`,
+  `  "api --paginate "*) printf '%s\\n' '{"id":111,"body":"${MARKER} old"}' '{"id":999,"body":"${MARKER} new"}' '{"id":222,"body":"looks good"}'; exit 0 ;;`,
+  '  "api --method DELETE "*) exit 0 ;;',
+  'esac',
+  'exit 3',
+].join('\n') + '\n');
+chmodSync(join(bin, 'glab'), 0o755);
+writeFileSync(glLog, '');
+const g0 = spawnSync(process.execPath, [pub, '--gitlab', '--mr', '5', one], { encoding: 'utf8', env });
+ok(g0.status === 0 && readFileSync(glLog, 'utf8') === '' && readFileSync(join(one, 'draft.md'), 'utf8').includes('merge request !5') && readFileSync(join(one, 'draft.md'), 'utf8').includes('uploaded to GitLab (4)'), 'GitLab without --yes: draft for the merge request, glab never called');
+const gd = spawnSync(process.execPath, [pub, '--gitlab', '--dry-run', '--mr', '5', '--project', 'acme/web', one], { encoding: 'utf8', env });
+ok(gd.stdout.includes('glab api --method POST projects/acme%2Fweb/uploads --form file=@') && gd.stdout.includes('projects/acme%2Fweb/merge_requests/5/notes'), 'dry run prints the glab commands');
+const g1 = spawnSync(process.execPath, [pub, '--gitlab', '--yes', '--mr', '5', '--artifact-url', 'https://example.com/job/1', one], { encoding: 'utf8', env });
+const glCalls = readFileSync(glLog, 'utf8').split('\n').filter(Boolean);
+const note = JSON.parse(readFileSync(glPosted, 'utf8')).body;
+ok(g1.status === 0 && g1.stdout.includes('Posted proof to merge request !5 (replaced 1 earlier note(s))'), `posts to the merge request (exit ${g1.status}): ${g1.stdout.trim().split('\n')[0]}`);
+ok(glCalls.filter(c => c.includes('/uploads --form file=@')).length === 4 && glCalls.every(c => !c.includes('pr comment')), 'each file sent to the uploads API through glab');
+ok(note.includes('![](/uploads/abc/proof.mp4)') && note.includes('/uploads/abc/final-w375.png') && !note.includes(one), 'note uses the uploaded URLs, no local paths');
+ok(note.includes('Not uploaded: final-w1440.png (413 Request Entity Too Large)') && !note.includes('final-w1440.png)'), 'a refused file is named and left out');
+ok(note.includes('Each push replaces this note.') && note.includes('[download](https://example.com/job/1)'), 'note wording and download link');
+const glPost = glCalls.findIndex(c => c.includes('/notes --input')), glDel = glCalls.findIndex(c => c.startsWith('api --method DELETE'));
+ok(glCalls.some(c => c.endsWith('merge_requests/5/notes/111')) && !glCalls.some(c => c.includes('DELETE') && /\/(999|222)$/.test(c)) && glDel > glPost, 'only the earlier proof note is deleted, after the new one is up');
+const g2 = spawnSync(process.execPath, [pub, '--gitlab', '--yes', one], { encoding: 'utf8', env: { ...env, CI_MERGE_REQUEST_IID: '' } });
+ok(g2.status === 2 && g2.stderr.includes('Give --mr IID'), `GitLab without a merge request number exits 2 (exit ${g2.status})`);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
