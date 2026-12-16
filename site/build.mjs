@@ -23,6 +23,7 @@ const skills = readdirSync(join(ROOT, 'skills')).filter(n => existsSync(join(ROO
 export const PAGES = [
   { group: 'Start', src: 'site/content/getting-started.md', out: 'docs/getting-started.html', title: 'Getting started' },
   { group: 'Start', src: 'site/content/how-it-works.md', out: 'docs/how-it-works.html', title: 'How it works' },
+  { group: 'Start', src: 'site/content/claude-chat.md', out: 'docs/claude-chat.html', title: 'Use in Claude' },
   ...skills.map(n => ({ group: 'Skills', src: `skills/${n}/SKILL.md`, out: `skills/${n}.html`, title: n })),
   { group: 'Guides', src: 'docs/agents.md', out: 'docs/agents.html', title: 'Supported agents' },
   { group: 'Guides', src: 'adapters/README.md', out: 'docs/adapters.html', title: 'Adapters and CI' },

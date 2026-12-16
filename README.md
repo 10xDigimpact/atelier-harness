@@ -48,6 +48,8 @@ Atelier fixes both, and it keeps costs down by spending agent effort only where 
 
 **Claude (chat, Cowork and Claude Code):** open **Customize → Plugins** in claude.ai or the desktop app and add this repo as a plugin source (a listing in the plugin directory is coming). It's saved to your account and works in chat, Cowork and Claude Code. No terminal needed: in chat, ask for a landing page or prototype and Atelier designs it, checks it and hands you the design files.
 
+**Claude skills or a Claude Project, no repository:** download the `.skill` files or the design and review project kit from the [latest release](https://github.com/10xDigimpact/atelier-harness/releases/latest), then add the skills in **Customize → Skills** or set up the project. Steps: [Use in Claude](https://10xdigimpact.github.io/atelier-harness/docs/claude-chat.html).
+
 **Any agent (recommended for coding tools):**
 
 ```bash

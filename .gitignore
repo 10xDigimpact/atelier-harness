@@ -12,3 +12,6 @@ test-results/
 
 # Eval runs
 evals/out/
+
+# Built by scripts/build-claude-kit.mjs, attached to releases
+dist/
