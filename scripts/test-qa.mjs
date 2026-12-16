@@ -52,6 +52,20 @@ ok(has(checkPlan(parsePlan(plan([H, E, N.replace('t/a.spec.ts', '-')])), { gener
 writeFileSync(join(proj, 't/b.test.ts'), "it('Q20 something else', () => {});\n");
 ok(has(checkPlan(parsePlan(plan([H, E, N])), { generated: true, root: proj }), 'mentioning Q2'), 'Q20 does not count as Q2');
 
+// The code examples in the references are valid code (they were also run once with
+// fast-check and Hypothesis installed; CI checks the syntax only, to stay offline).
+for (const f of ['property-tests.md', 'playwright-rules.md', 'edge-cases.md', 'test-plan.md']) {
+  const text = readFileSync(join(root, 'skills/atelier-qa/reference', f), 'utf8');
+  for (const [i, [, lang, code]] of [...text.matchAll(/```(js|python)\n([\s\S]*?)```/g)].entries()) {
+    const file = join(tmp, `${f}-${i}.${lang === 'js' ? 'mjs' : 'py'}`);
+    writeFileSync(file, code);
+    const r = lang === 'js' ? spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' }) : spawnSync('python3', ['-m', 'py_compile', file], { encoding: 'utf8' });
+    ok(r.status === 0, `${f}: ${lang} example ${i + 1} is valid code${r.status ? ` (${(r.stderr || '').split('\n')[0]})` : ''}`);
+  }
+}
+const skill = readFileSync(join(root, 'skills/atelier-qa/SKILL.md'), 'utf8');
+ok(['edge-cases.md', 'property-tests.md'].every(f => skill.includes(`reference/${f}`)), 'SKILL.md tells the agent when to load the edge-case and property-test references');
+
 // CLI
 const cli = join(root, 'skills/atelier-qa/scripts/plan-check.mjs');
 writeFileSync(join(tmp, 'good.md'), plan([H, E, N]));
