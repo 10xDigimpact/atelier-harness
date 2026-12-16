@@ -111,6 +111,13 @@ ok(postIdx >= 0 && delIdx > postIdx, 'old comment deleted only after the new one
 const r4 = spawnSync(process.execPath, [pub, '--yes', '--strict', '--pr', '7', '--repo', 'o/r', one], { encoding: 'utf8', env });
 ok(r4.status === 1, `--strict fails when media was not attached (exit ${r4.status})`);
 
+// 9b. The short cut is posted in place of the full recording when there is one
+const sc = fakeProof(join(tmp, 'short', 'trial-signup'));
+writeFileSync(join(sc, 'short.mp4'), Buffer.alloc(2000, 1));
+writeFileSync(join(sc, 'proof.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(sc, 'proof.json'), 'utf8')), short: 'short.mp4' }));
+const bs = buildBody(loadProofs([sc]));
+ok(bs.body.includes(`![](${join(sc, 'short.mp4')})`) && !bs.attach.includes(join(sc, 'proof.mp4')), 'short.mp4 is the video posted; the full recording is not uploaded');
+
 // 10. Draft before posting: without --yes, draft.md is written and gh is never asked to post.
 const d = buildDraft(buildBody(loadProofs([one])), { pr: 7, repo: 'o/r' });
 ok(d.startsWith('<!-- Draft of the proof comment for PR #7 in o/r. Nothing has been posted. -->'), 'draft says it is a draft and where it would go');

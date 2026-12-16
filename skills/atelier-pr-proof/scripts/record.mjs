@@ -17,12 +17,14 @@
 //   --label NAME        e.g. before / after, for recording the same story on two builds
 //   --widths LIST       screenshot widths (default 375,768,1440)
 //   --browser PATH      use an installed Chrome (or ATELIER_BROWSER=/path)
-//   --no-video-convert  keep only the .webm; skip the MP4 and GIF made with ffmpeg
+//   --no-video-convert  keep only the .webm; skip the MP4, short cut and GIF made with ffmpeg
+//   --export-screenplay  also write screenplay.json (open-capture's Screenplay v1) for re-editing
 //   --allow-console-errors  record console errors without failing
 //   --json              print proof.json
 //
 // Needs Playwright:  npm i -D playwright@1.65.2 && npx playwright@1.65.2 install chromium
-// ffmpeg (optional) turns the recording into an H.264 MP4 and a short GIF preview.
+// ffmpeg (optional) turns the recording into an H.264 MP4, a GIF preview, and short.mp4:
+// a 6-20 s cut with waits sped up, a close-up on each action and the final state held.
 //
 // Exit codes: 0 = story played with no errors, 1 = a step failed or errors were logged, 2 = could not run.
 
@@ -211,7 +213,7 @@ async function setCaption(page, title) {
 
 async function highlight(page, locator) {
   const box = await locator.boundingBox().catch(() => null);
-  if (!box) return;
+  if (!box) return null;
   await page.evaluate(b => {
     const r = document.createElement('div');
     r.className = '__atelier_ring';
@@ -220,6 +222,7 @@ async function highlight(page, locator) {
     setTimeout(() => r.remove(), 700);
   }, box).catch(() => {});
   await page.waitForTimeout(350);
+  return box;
 }
 
 // ---------------------------------------------------------------------------
@@ -236,15 +239,17 @@ function target(page, t) {
   throw new Error(`cannot find an element from ${JSON.stringify(t)}`);
 }
 
-async function runStep(page, s, base, pace) {
+// ev collects what the short cut needs: where the action happened and when it finished
+// (before the pause that follows every step).
+async function runStep(page, s, base, pace, ev = {}) {
   const T = 10000;
   if ('goto' in s) {
     const url = /^[a-z]+:/i.test(s.goto) ? s.goto : new URL(s.goto, base).href;
     await page.goto(url, { waitUntil: 'load', timeout: 30000 });
   } else if ('click' in s) {
-    const l = target(page, s.click); await l.waitFor({ state: 'visible', timeout: T }); await highlight(page, l); await l.click({ timeout: T });
+    const l = target(page, s.click); await l.waitFor({ state: 'visible', timeout: T }); ev.box = await highlight(page, l); await l.click({ timeout: T });
   } else if ('fill' in s) {
-    const l = target(page, s.fill[0]); await l.waitFor({ state: 'visible', timeout: T }); await highlight(page, l);
+    const l = target(page, s.fill[0]); await l.waitFor({ state: 'visible', timeout: T }); ev.box = await highlight(page, l);
     const fromEnv = typeof s.fill[1] === 'object';
     const value = fromEnv ? process.env[s.fill[1].env] ?? '' : String(s.fill[1]);
     // A secret field is masked before the first character goes in, and stays masked.
@@ -253,16 +258,17 @@ async function runStep(page, s, base, pace) {
   } else if ('press' in s) {
     await page.keyboard.press(s.press);
   } else if ('hover' in s) {
-    const l = target(page, s.hover); await l.hover({ timeout: T });
+    const l = target(page, s.hover); ev.box = await l.boundingBox().catch(() => null); await l.hover({ timeout: T });
   } else if ('select' in s) {
-    const l = target(page, s.select[0]); await highlight(page, l); await l.selectOption(String(s.select[1]), { timeout: T });
+    const l = target(page, s.select[0]); ev.box = await highlight(page, l); await l.selectOption(String(s.select[1]), { timeout: T });
   } else if ('check' in s) {
-    const l = target(page, s.check); await highlight(page, l); await l.check({ timeout: T });
+    const l = target(page, s.check); ev.box = await highlight(page, l); await l.check({ timeout: T });
   } else if ('scroll' in s) {
     if (typeof s.scroll === 'number') await page.mouse.wheel(0, s.scroll);
     else await target(page, s.scroll).scrollIntoViewIfNeeded({ timeout: T });
   } else if ('wait' in s || 'pause' in s) {
     await page.waitForTimeout(Math.min(Number(s.wait ?? s.pause) || 0, 10000));
+    ev.done = Date.now();
     return;
   } else if ('waitFor' in s) {
     await target(page, s.waitFor).waitFor({ state: 'visible', timeout: T });
@@ -275,8 +281,126 @@ async function runStep(page, s, base, pace) {
     try { await page.waitForURL(u => u.href.includes(want), { timeout: T }); }
     catch { throw new Error(`expected the URL to contain "${want}", got ${page.url()}`); }
   }
+  ev.done = Date.now();
   await page.waitForTimeout(pace);
 }
+
+// ---------------------------------------------------------------------------
+// Short cut: the recording edited to 6-20 s (exported for tests)
+// ---------------------------------------------------------------------------
+
+const ACTIONS = ['click', 'fill', 'select', 'check', 'hover', 'press'];
+
+// events: [{ kind, startMs, endMs, box? }] on the video clock. Returns the parts of the
+// video to keep, in order: actions and results at (near) normal speed, everything else
+// sped up, and the final state held at the end. Zoom is a 1.5x close-up on the element
+// when a segment holds exactly one action whose element fits the close-up.
+export function planCut(events, endMs, { min = 6000, max = 20000, hold = 1800, viewport = { width: 1280, height: 800 }, zoom = 1.5 } = {}) {
+  const keys = [];
+  for (const e of events) {
+    if (ACTIONS.includes(e.kind)) keys.push({ s: e.startMs - 250, e: e.endMs + 350, acts: [e] });
+    else if (e.kind === 'expect' || e.kind === 'expectUrl') keys.push({ s: e.endMs - 150, e: e.endMs + 700, acts: [] });
+  }
+  keys.push({ s: endMs - hold, e: endMs, acts: [], hold: true });
+  const merged = [];
+  for (const k of keys.map(k => ({ ...k, s: Math.max(0, Math.round(k.s)), e: Math.min(endMs, Math.round(k.e)) })).filter(k => k.e > k.s).sort((a, b) => a.s - b.s)) {
+    const last = merged[merged.length - 1];
+    if (last && k.s <= last.e) { last.e = Math.max(last.e, k.e); last.acts.push(...k.acts); last.hold ||= k.hold; }
+    else merged.push({ ...k, acts: [...k.acts] });
+  }
+  const parts = [];
+  let at = 0;
+  for (const k of merged) {
+    if (k.s > at) parts.push({ start: at, end: k.s, key: false });
+    parts.push({ start: k.s, end: k.e, key: true, acts: k.acts, hold: !!k.hold });
+    at = k.e;
+  }
+  if (at < endMs) parts.push({ start: at, end: endMs, key: false });
+
+  // Budget: the final hold always plays at 1x; waits speed up first (4x to 60x), then
+  // actions (up to 4x) if the story is still too long.
+  const len = f => parts.filter(f).reduce((n, p) => n + p.end - p.start, 0);
+  const H = len(p => p.hold), K = len(p => p.key && !p.hold), D = len(p => !p.key);
+  const room = max - H;
+  let dull = 4, keySpeed = 1;
+  if (K + D / dull > room) {
+    dull = room - K > D / 60 ? Math.max(4, D / (room - K)) : 60;
+    if (K + D / dull > room) keySpeed = Math.min(4, K / Math.max(1, room - D / dull));
+  }
+  const cw = even(viewport.width / zoom), ch = even(viewport.height / zoom);
+  const out = parts.filter(p => p.end - p.start >= 40).map(p => {
+    const speed = p.key ? (p.hold ? 1 : keySpeed) : dull;
+    const seg = { start: p.start, end: p.end, speed: Math.ceil(speed * 100) / 100 }; // round up: never over budget
+    const boxes = (p.acts ?? []).map(a => a.box).filter(Boolean);
+    if (p.key && boxes.length) {
+      // One close-up for the segment, on all its actions together, when they fit in it.
+      const x0 = Math.min(...boxes.map(b => b.x)), y0 = Math.min(...boxes.map(b => b.y));
+      const b = { x: x0, y: y0, width: Math.max(...boxes.map(b => b.x + b.width)) - x0, height: Math.max(...boxes.map(b => b.y + b.height)) - y0 };
+      if (b.width <= cw * 0.9 && b.height <= ch * 0.9)
+        seg.crop = { w: cw, h: ch, x: evenDown(clamp(b.x + b.width / 2 - cw / 2, 0, viewport.width - cw)), y: evenDown(clamp(b.y + b.height / 2 - ch / 2, 0, viewport.height - ch)) };
+    }
+    return seg;
+  });
+  const total = out.reduce((n, p) => n + (p.end - p.start) / p.speed, 0);
+  const padMs = total < min ? Math.round(min - total) : 0;
+  return { segments: out, totalMs: Math.round(total + padMs), padMs, coverMs: Math.max(0, endMs - 100) };
+}
+
+// ffmpeg arguments that turn the recording into short.mp4, with the final state as
+// the opening frame (GitHub uses the first frame as the video's poster).
+export function cutArgs(src, dest, plan, { width = 1280, height = 800, fps = 25, coverSec = 0.6 } = {}) {
+  const norm = `fps=${fps},scale=${width}:${height}:flags=lanczos,setsar=1,format=yuv420p`;
+  const f = [];
+  const cv = (plan.coverMs / 1000).toFixed(3);
+  f.push(`[0:v]trim=start=${cv}:duration=0.2,setpts=PTS-STARTPTS,${norm},trim=end_frame=1,tpad=stop_mode=clone:stop_duration=${coverSec}[c]`);
+  plan.segments.forEach((p, i) => {
+    const crop = p.crop ? `crop=${p.crop.w}:${p.crop.h}:${p.crop.x}:${p.crop.y},` : '';
+    const pad = i === plan.segments.length - 1 && plan.padMs ? `,tpad=stop_mode=clone:stop_duration=${(plan.padMs / 1000).toFixed(3)}` : '';
+    f.push(`[0:v]trim=start=${(p.start / 1000).toFixed(3)}:end=${(p.end / 1000).toFixed(3)},setpts=(PTS-STARTPTS)/${p.speed},${crop}${norm}${pad}[s${i}]`);
+  });
+  f.push(`[c]${plan.segments.map((_, i) => `[s${i}]`).join('')}concat=n=${plan.segments.length + 1}:v=1:a=0[v]`);
+  return ['-y', '-loglevel', 'error', '-i', src, '-filter_complex', f.join(';'), '-map', '[v]',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', dest];
+}
+
+// The same edit as an open-capture Screenplay v1 document, so the recording can be
+// re-edited there: https://github.com/Shubhamsaboo/awesome-llm-apps/tree/main/plugins/open-capture
+export function toScreenplay(proof, events, plan, { fps = 30 } = {}) {
+  const ms = n => Math.max(0, Math.round(n));
+  const centre = b => ({ x: +(b.x + b.width / 2).toFixed(1), y: +(b.y + b.height / 2).toFixed(1) });
+  const evs = [];
+  for (const e of events) {
+    if (!e.box && e.kind !== 'press') continue;
+    if (e.kind === 'click' || e.kind === 'check' || e.kind === 'select') evs.push({ type: 'click', source_ms: ms(e.startMs + 350), position: centre(e.box) });
+    else if (e.kind === 'hover') evs.push({ type: 'move', source_ms: ms(e.startMs), position: centre(e.box) });
+    else if (e.kind === 'fill') {
+      evs.push({ type: 'click', source_ms: ms(e.startMs + 350), position: centre(e.box) });
+      evs.push({ type: 'typing', source_ms: ms(e.startMs + 400), display: e.secret || !e.text ? { mode: 'protected' } : { mode: 'text', text: e.text } });
+    }
+  }
+  evs.sort((a, b) => a.source_ms - b.source_ms);
+  // Story clock: where each source moment lands after trimming and speed changes.
+  const clips = plan.segments.map(p => ({ start_ms: ms(p.start), end_ms: ms(p.end), speed: p.speed }));
+  const story = src => { let t = 0; for (const c of clips) { if (src < c.start_ms) return t; if (src < c.end_ms) return t + (src - c.start_ms) / c.speed; t += (c.end_ms - c.start_ms) / c.speed; } return t; };
+  const storyEnd = clips.reduce((t, c) => t + (c.end_ms - c.start_ms) / c.speed, 0);
+  const camera = [{ at_ms: 0, center: { x: proof.viewport.width / 2, y: proof.viewport.height / 2 }, zoom: 1 }];
+  plan.segments.forEach(p => {
+    const a = ms(story(p.start)), b = ms(story(p.end) - 1);
+    const z = p.crop ? { center: { x: p.crop.x + p.crop.w / 2, y: p.crop.y + p.crop.h / 2 }, zoom: +(proof.viewport.width / p.crop.w).toFixed(3) } : { center: camera[0].center, zoom: 1 };
+    for (const at of [a, b]) if (at > camera[camera.length - 1].at_ms && at <= storyEnd) camera.push({ at_ms: at, ...z });
+  });
+  // Chapter titles are already drawn into the recording, so no captions are added here.
+  return {
+    version: 1,
+    recording: { path: proof.video, platform: null, dimensions: { width: proof.viewport.width, height: proof.viewport.height }, events: evs },
+    edit: { clips, cover: { at_ms: Math.max(0, ms(storyEnd) - 100) }, crop: null, camera, captions: [], highlights: [], redactions: [] },
+    render: { width: proof.viewport.width, height: null, fps, format: 'mp4' },
+  };
+}
+
+function even(n) { return Math.max(2, 2 * Math.round(n / 2)); }
+function evenDown(n) { return Math.max(0, 2 * Math.floor(n / 2)); }
+function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
 
 // ---------------------------------------------------------------------------
 // Main
@@ -285,7 +409,7 @@ async function runStep(page, s, base, pace) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help || !args.storyboard) {
-    console.log('Usage: record.mjs --storyboard FILE [--url URL] [--out DIR] [--label NAME] [--widths 375,768,1440] [--browser PATH] [--no-video-convert] [--allow-console-errors] [--json]');
+    console.log('Usage: record.mjs --storyboard FILE [--url URL] [--out DIR] [--label NAME] [--widths 375,768,1440] [--browser PATH] [--no-video-convert] [--export-screenplay] [--allow-console-errors] [--json]');
     process.exit(args.help ? 0 : 2);
   }
 
@@ -327,6 +451,8 @@ async function main() {
   await context.addInitScript(redactInit(rules, sb.redactKeys === false ? [] : KEY_PATTERNS));
   await context.addInitScript(OVERLAY_INIT);
   const page = await context.newPage();
+  const v0 = Date.now(); // the video starts with the page
+  const events = [];
 
   const secretFields = sb.chapters.flatMap(c => c.steps).filter(s => s.secret || typeof s.fill?.[1] === 'object').length;
   const proof = {
@@ -344,6 +470,7 @@ async function main() {
   page.on('response', r => { if (r.status() >= 500 && !ignored('', r.url())) proof.failedRequests.push(`${r.request().method()} ${r.url().slice(0, 200)} (${r.status()})`); });
 
   const t0 = Date.now();
+  proof.videoOffsetMs = t0 - v0;
   let failed = null;
   try {
     for (const ch of sb.chapters) {
@@ -352,7 +479,11 @@ async function main() {
       if (failed) { rec.ok = false; rec.error = 'skipped after an earlier failure'; rec.endMs = rec.startMs; continue; }
       await setCaption(page, ch.title);
       for (const s of ch.steps) {
-        try { await runStep(page, s, base, pace); }
+        const kind = Object.keys(s).find(k => STEP_KINDS.includes(k));
+        const ev = { kind, startMs: Date.now() - v0 };
+        if (kind === 'fill') { ev.secret = !!(s.secret || typeof s.fill[1] === 'object'); ev.text = ev.secret ? null : String(s.fill[1]); }
+        events.push(ev);
+        try { await runStep(page, s, base, pace, ev); ev.endMs = (ev.done ?? Date.now()) - v0; delete ev.done; }
         catch (e) {
           rec.ok = false; rec.error = `${Object.keys(s).find(k => STEP_KINDS.includes(k))}: ${firstLine(e.message)}`;
           failed = rec; break;
@@ -364,6 +495,8 @@ async function main() {
     await setCaption(page, null);
     await page.waitForTimeout(500);
     proof.storyEndMs = Date.now() - t0;
+    proof.videoEndMs = Date.now() - v0;
+    await page.waitForTimeout(1000); // final state stays on screen past the short cut's end
     proof.redaction.masked = await page.evaluate(() => Number(sessionStorage.getItem('__atelierMasked') || 0)).catch(() => 0);
 
     // Screenshots of the final state, overlays removed.
@@ -404,9 +537,24 @@ async function main() {
         join(outDir, 'preview.gif')]);
       proof.gif = 'preview.gif';
     } catch (e) { console.error(`ffmpeg GIF failed: ${firstLine(e.message)}`); }
+    // The short cut, 6-20 s, for reviewers; proof.mp4 stays the full record.
+    // Times are wall-clock from opening the page. The video runs a few hundred ms
+    // ahead of that, so the cut ends 400 ms before the story's end; the recorder holds
+    // the final state for 1.5 s before the screenshots resize the page.
+    const onVideo = events.filter(e => e.endMs != null);
+    const plan = planCut(onVideo, proof.videoEndMs - 400, { viewport });
+    try {
+      execFileSync('ffmpeg', cutArgs(src, join(outDir, 'short.mp4'), plan, viewport));
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', (plan.coverMs / 1000).toFixed(3), '-i', src, '-frames:v', '1', join(outDir, 'cover.png')]);
+      proof.short = 'short.mp4'; proof.cover = 'cover.png'; proof.shortMs = plan.totalMs;
+    } catch (e) { console.error(`ffmpeg short cut failed: ${firstLine(e.message)}`); }
+    if (args['export-screenplay']) {
+      writeFileSync(join(outDir, 'screenplay.json'), JSON.stringify(toScreenplay(proof, onVideo, plan), null, 2));
+      proof.screenplay = 'screenplay.json';
+    }
   }
   proof.durationMs = proof.storyEndMs ?? (Date.now() - t0);
-  for (const k of ['video', 'mp4', 'gif']) if (proof[k]) proof[`${k}Bytes`] = statSync(join(outDir, proof[k])).size;
+  for (const k of ['video', 'mp4', 'gif', 'short']) if (proof[k]) proof[`${k}Bytes`] = statSync(join(outDir, proof[k])).size;
 
   const errorsLogged = proof.consoleErrors.length + proof.pageErrors.length;
   proof.pass = !failed && (args['allow-console-errors'] || errorsLogged === 0) && proof.failedRequests.length === 0;
@@ -417,7 +565,7 @@ async function main() {
   else {
     console.log(`Proof: ${sb.name}${args.label ? ` (${args.label})` : ''}  →  ${outDir}`);
     for (const ch of proof.chapters) console.log(`  ${ch.ok ? '✓' : '✗'} ${chapterLine(ch)}`);
-    console.log(`  video: ${[proof.video, proof.mp4, proof.gif].filter(Boolean).join(', ') || 'none'}`);
+    console.log(`  video: ${[proof.short && `${proof.short} (${fmtTime(proof.shortMs)})`, proof.video, proof.mp4, proof.gif].filter(Boolean).join(', ') || 'none'}`);
     console.log(`  screenshots: ${proof.screenshots.map(s => s.file).join(', ')}`);
     if (proof.redaction.masked || proof.redaction.secretFields) console.log(`  masked: ${proof.redaction.masked} element(s), ${proof.redaction.secretFields} secret field(s)`);
     if (errorsLogged) console.log(`  ${args['allow-console-errors'] ? '!' : '✗'} ${errorsLogged} console/page error(s): ${[...proof.pageErrors, ...proof.consoleErrors].slice(0, 3).join(' | ')}`);
@@ -449,7 +597,7 @@ export function toMarkdown(p) {
     lines.push(`Redacted: ${parts.join(', ') || 'nothing matched'} (${r.rules} rule${r.rules === 1 ? '' : 's'}${r.keyPatterns ? ', plus text shaped like a credential' : ''}).`);
     lines.push('');
   }
-  lines.push(`Files: ${[p.mp4 ?? p.video, p.gif, ...p.screenshots.map(s => s.file)].filter(Boolean).map(f => `\`${f}\``).join(', ')}`);
+  lines.push(`Files: ${[p.short, p.mp4 ?? p.video, p.gif, ...p.screenshots.map(s => s.file)].filter(Boolean).map(f => `\`${f}\``).join(', ')}`);
   return lines.join('\n') + '\n';
 }
 
@@ -462,7 +610,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') o.help = true;
-    else if (['--json', '--no-video-convert', '--allow-console-errors'].includes(a)) o[a.slice(2)] = true;
+    else if (['--json', '--no-video-convert', '--allow-console-errors', '--export-screenplay'].includes(a)) o[a.slice(2)] = true;
     else if (a.startsWith('--')) o[a.slice(2)] = argv[++i];
   }
   return o;

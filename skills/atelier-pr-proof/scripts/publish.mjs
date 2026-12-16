@@ -85,14 +85,14 @@ export function buildBody(proofs, { media = true, artifactUrl = null, limits = L
       const cell = x => { const g = use(x.dir, x.proof.gif, 'image'); return g ? `![${x.proof.label}](${g})` : status(x.proof); };
       out.push(`| ${cell(items[0])} | ${cell(items[1])} |`, '');
       for (const x of items) out.push(summary(x.proof), '');
-      const v = use(items[1].dir, items[1].proof.mp4 ?? items[1].proof.video, 'video');
+      const v = use(items[1].dir, items[1].proof.short ?? items[1].proof.mp4 ?? items[1].proof.video, 'video');
       if (v) out.push('Video of the change (after):', '', `![](${v})`, '');
       out.push(...shots(items[1], use));
       continue;
     }
     for (const x of items) {
       out.push(summary(x.proof), '');
-      const v = use(x.dir, x.proof.mp4 ?? x.proof.video, 'video');
+      const v = use(x.dir, x.proof.short ?? x.proof.mp4 ?? x.proof.video, 'video');
       if (v) out.push(`![](${v})`, '');
       out.push(...shots(x, use));
     }

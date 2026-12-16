@@ -46,7 +46,7 @@ It returns `none` for backend, test, docs and CI changes, when the description a
      --storyboard .atelier/storyboards/<feature>.json --url http://localhost:4173
    ```
 
-   `<atelier>` is where Atelier is installed (in a Claude Code plugin, `${CLAUDE_PLUGIN_ROOT}`). Output goes to `.atelier/recordings/<feature>/`: `proof.webm`, `proof.mp4` and `preview.gif` (when ffmpeg is installed), `final-w375.png`, `final-w768.png`, `final-w1440.png`, `proof.json` and `proof.md`.
+   `<atelier>` is where Atelier is installed (in a Claude Code plugin, `${CLAUDE_PLUGIN_ROOT}`). Output goes to `.atelier/recordings/<feature>/`: `proof.webm`, `final-w375.png`, `final-w768.png`, `final-w1440.png`, `proof.json` and `proof.md`. With ffmpeg installed it also makes `proof.mp4` (the full recording), `preview.gif`, and `short.mp4`: a 6 to 20 second cut for reviewers, with waits sped up, a close-up on each action, and the final state held at the end and shown first as the cover. The PR gets `short.mp4`. Add `--export-screenplay` to write `screenplay.json` too, open-capture's Screenplay v1 edit of the same cut, for anyone who wants to re-edit it there.
 4. **If it fails,** read the failed chapter in the output. Fix the code if the app is wrong; fix the storyboard only if the story itself was wrong. Never delete a failing step to get a pass. Exit codes: `0` pass, `1` a step failed or errors were logged, `2` could not run.
 5. **Look at the result.** Open `final-w375.png` and one frame of the video. Check the state is the one the feature promises, at every width, and that nothing private shows. If something does, add a `redact` rule and record again.
 6. **Draft, then ask before posting.** Uploading puts the video on GitHub, so the user approves it first:
