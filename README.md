@@ -12,7 +12,7 @@ and a marketing-ready launch video, in your market's accent, for every feature g
 
 [Docs](https://10xdigimpact.github.io/atelier-harness/) · [Install](#install) · [How it works](#how-it-works) · [Agents](docs/agents.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
 
-`MIT` · `Agent Skills standard` · `25 coding agents` · `v1.0`
+`MIT` · `Agent Skills standard` · `25 coding agents` · `v1.3`
 
 <!-- HERO: replace with the launch video Atelier made for itself -->
 
