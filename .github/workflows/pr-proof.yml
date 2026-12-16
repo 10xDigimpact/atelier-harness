@@ -23,6 +23,7 @@ jobs:
           npx playwright@1.65.2 install --with-deps chromium
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: node scripts/test-pr-proof-publish.mjs
+      - run: node scripts/test-pr-proof-assess.mjs
       - run: node scripts/test-pr-proof.mjs
       - name: Upload sample proof
         if: always()
