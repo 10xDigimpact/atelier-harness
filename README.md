@@ -90,6 +90,7 @@ request ─► atelier-router ─► tier T0 / T1 / T2 / T3
           atelier-design ◄─────┤  every UI: brief → tokens → build → render → check → polish
           atelier-scope-guard ◄┤  T2+: only the planned files change
           atelier-evaluate ◄───┤  T2+: acceptance criteria checked in a real browser
+          atelier-qa ◄─────────┤  T1+: test plan, then Playwright and unit tests
           atelier-review ◄─────┤  reviewers scaled to the tier, deterministic gate
           atelier-pr-proof ◄───┤  video + screenshots on the PR
           atelier-launch-video ◄┘  when a feature group is launch-ready, voiced per market (atelier-voice)
@@ -115,6 +116,7 @@ Anything listed in your `RISK.md` goes straight to T3. A task can be moved **up*
 | [`atelier-pr-proof`](skills/atelier-pr-proof/SKILL.md) | Plays a storyboard in a real browser, records video and screenshots, and posts them on the PR | stable |
 | [`atelier-review`](skills/atelier-review/SKILL.md) | Reviewers scaled to the tier, and a deterministic gate on their findings | beta |
 | [`atelier-evaluate`](skills/atelier-evaluate/SKILL.md) | Checks the plan's acceptance criteria by using the product in a browser | stable |
+| [`atelier-qa`](skills/atelier-qa/SKILL.md) | Writes a test plan from the change, checks it against the tier, then writes Playwright and unit tests the team owns | beta |
 | [`atelier-launch-video`](skills/atelier-launch-video/SKILL.md) | Remotion template: hero and cuts per market, timed to the voiceover | beta |
 | [`atelier-voice`](skills/atelier-voice/SKILL.md) | Voiceover profiles for African English and Arabic markets, and a narration generator | beta |
 

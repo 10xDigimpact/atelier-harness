@@ -6,6 +6,7 @@
     "atelier-init": "Set up a project to use Atelier Harness, with a product brief, design system, risk map, agent instructions and CI. Use when starting a project or adding Atelier to one.",
     "atelier-launch-video": "Make a marketing-ready B2B SaaS launch video for a finished feature group, with cuts, captions and voiceover per market. Use when features are ready to announce.",
     "atelier-pr-proof": "Prove a change works by recording it running in a real browser and attaching the video and screenshots to the pull request. Use for any change a user can see.",
+    "atelier-qa": "Test a change like a careful QA engineer. Use for tests, regression suites or edge cases. Writes a test plan first, then Playwright and unit tests, and fixes broken tests without weakening them.",
     "atelier-review": "Review a change with reviewers scaled to its risk (correctness, tests, standards, design, security) and give a clear merge verdict. Use on a diff, PR, screen or code.",
     "atelier-router": "Decide how much process a coding task needs. Use before any coding task to set the risk tier, T0 to T3, from what it touches and RISK.md, and the steps that tier requires.",
     "atelier-scope-guard": "Keep a change inside its plan. Use after editing and before a pull request to compare changed files with the plan's Planned files and flag anything unplanned.",

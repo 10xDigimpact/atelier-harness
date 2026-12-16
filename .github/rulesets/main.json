@@ -79,6 +79,9 @@
             "context": "scope-guard-selftest"
           },
           {
+            "context": "qa-selftest"
+          },
+          {
             "context": "voice-selftest"
           },
           {
