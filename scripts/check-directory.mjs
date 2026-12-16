@@ -145,13 +145,14 @@ export function checkDirectory(root, files) {
 }
 
 // The rules the developer portal's Validate step applies to a plugin from an organization
-// it hasn't marked Verified (as its report words them, December 2026): only Markdown,
+// it hasn't marked Verified (as its report words them, December 2026; the listing links
+// privacyPolicyUrl, supportUrl, documentationUrl and termsOfServiceUrl are fields its Listing step asks for): only Markdown,
 // text, JSON, YAML and images; no hooks, scripts, AGENTS.md/CLAUDE.md or package files;
 // no text that names a bundled image, downloads and runs code, or reads a credential.
 const EDITION_TYPES = /\.(md|txt|json|ya?ml|png|jpe?g|gif|webp|ico)$/i;
 const EDITION_IMAGE = /\.(png|jpe?g|gif|webp|ico)$/i;
 const EDITION_BANNED_NAMES = /^(claude\.md|claude\.local\.md|agents\.md|package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-workspace\.yaml|requirements\.txt|cmakelists\.txt|taskfile\.ya?ml|compose\.ya?ml|docker-compose\.ya?ml|hooks\.json|\.mcp\.json|\.lsp\.json|monitors\.json)$/i;
-const EDITION_MANIFEST_KEYS = new Set(['name', 'displayName', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'icon', 'skills', 'categories', 'tags', 'contributors', '_comment', '$comment']);
+const EDITION_MANIFEST_KEYS = new Set(['name', 'displayName', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'icon', 'skills', 'categories', 'tags', 'contributors', '_comment', '$comment', 'privacyPolicyUrl', 'supportUrl', 'documentationUrl', 'termsOfServiceUrl']);
 const DOWNLOAD_AND_RUN = /\b(curl|wget)\b[^\n|]*\|\s*(ba|z)?sh\b|\b(npx|bunx|uvx|pipx run|pnpm dlx|yarn dlx)\s+\S|\bnpm (i|install|ci)\b|\bpip install\b/;
 const CREDENTIAL = /\$\{?[A-Z][A-Z0-9_]*(KEY|TOKEN|SECRET|PASSWORD)\b|\bprocess\.env\b|\bsecrets\.[A-Z_]/;
 
