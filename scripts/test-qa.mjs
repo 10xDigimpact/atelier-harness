@@ -5,6 +5,8 @@ import { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parsePlan, checkPlan } from '../skills/atelier-qa/scripts/plan-check.mjs';
+import { candidates, pick, changedLines } from '../skills/atelier-qa/scripts/bite-check.mjs';
+import { execFileSync, spawn } from 'node:child_process';
 
 const root = new URL('..', import.meta.url).pathname;
 const tmp = '/tmp/atelier-qa-test';
@@ -83,6 +85,80 @@ r = spawnSync(process.execPath, [cli, join(tmp, 'nope.md')], { encoding: 'utf8' 
 ok(r.status === 2, `missing plan exits 2 (exit ${r.status})`);
 r = spawnSync(process.execPath, [cli, join(tmp, 'good.md'), '--json'], { encoding: 'utf8' });
 ok(JSON.parse(r.stdout)[0].pass === true, '--json prints the results');
+
+// Bite check: a throwaway git repository with a change and two test suites, one weak, one strong.
+{
+  const line = c => candidates('a.ts', c, new Set([1])).map(x => x.operator);
+  ok(line('const m = new Map<string, number>();').length === 0, 'TypeScript generics are not mutated');
+  ok(line('return <Button disabled={x}>Go</Button>;').length === 0, 'JSX tags are not mutated');
+  ok(line('log("a < b && c")').length === 0, 'operators inside strings are not mutated');
+  ok(line('// if (a === b) return;').length === 0 && line("import { a } from './a.js';").length === 0, 'comments and imports are skipped');
+  ok(line('setTimeout(run, 500);').length === 0, 'numbers change only on lines that compare something');
+  ok(['flip equality', 'shift boundary', 'swap and/or', 'off by one', 'negate condition'].every(o => line('if (a === 1 && b >= 2) go();').includes(o)), 'a guarded line gets every applicable operator');
+  const many = candidates('a.js', 'if (a === 1 && b >= 2) x();\nif (c > 3) y();\nreturn d - e;', new Set([1, 2, 3]));
+  const picked = pick(many, 3);
+  ok(new Set(picked.map(c => c.line)).size === 3, 'with a small budget, each changed line gets a bug before any gets two');
+
+  const repo = join(tmp, 'bite');
+  mkdirSync(join(repo, 'src'), { recursive: true }); mkdirSync(join(repo, 'tests'), { recursive: true });
+  const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a], { cwd: repo, encoding: 'utf8' });
+  git('init', '-q', '-b', 'main');
+  writeFileSync(join(repo, 'src/price.mjs'), 'export function price(total) {\n  return total;\n}\n');
+  writeFileSync(join(repo, 'tests/price.test.mjs'), "import { test } from 'node:test';\ntest('placeholder', () => {});\n");
+  git('add', '.'); git('commit', '-q', '-m', 'base');
+  const changed = [
+    'export function price(total, code) {',
+    "  if (total < 0) throw new Error('negative total');",
+    "  if (code === 'SAVE10' && total >= 100) return total - 10;",
+    '  return total;',
+    '}',
+  ].join('\n') + '\n';
+  writeFileSync(join(repo, 'src/price.mjs'), changed);
+  const weak = "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { price } from '../src/price.mjs';\ntest('Q1 full price', () => assert.equal(price(50), 50));\n";
+  const strong = weak + [
+    "test('Q2 discount at 100', () => assert.equal(price(100, 'SAVE10'), 90));",
+    "test('Q3 no discount at 99', () => assert.equal(price(99, 'SAVE10'), 99));",
+    "test('Q4 wrong code', () => assert.equal(price(200, 'SAVE20'), 200));",
+    "test('Q5 negative', () => assert.throws(() => price(-1)));",
+    "test('Q6 zero is fine', () => assert.equal(price(0), 0));",
+    "test('Q7 no code at 150', () => assert.equal(price(150), 150));",
+  ].join('\n') + '\n';
+  const lines = changedLines('main', null, repo);
+  ok(lines.size === 1 && [...lines.get('src/price.mjs')].join(',') === '1,2,3', `changed lines read from git, tests left out (${[...(lines.get('src/price.mjs') ?? [])].join(',')})`);
+
+  const bc = join(root, 'skills/atelier-qa/scripts/bite-check.mjs');
+  const runBite = (...a) => spawnSync(process.execPath, [bc, '--test', 'node --test tests/*.test.mjs', '--base', 'main', ...a], { cwd: repo, encoding: 'utf8' });
+  writeFileSync(join(repo, 'tests/price.test.mjs'), weak);
+  let r = runBite('--json', '--tier', 'T2');
+  const w = JSON.parse(r.stdout || '{}');
+  ok(r.status === 1 && w.score < 70 && w.missed.length > 0, `weak tests: ${w.caught}/${w.planted} caught (${w.score}%), below the T2 bar, exit ${r.status}`);
+  ok(readFileSync(join(repo, 'src/price.mjs'), 'utf8') === changed && !readFileSync(join(repo, '.git/index'), 'latin1').includes('backup'), 'source restored byte for byte after the run');
+  writeFileSync(join(repo, 'tests/price.test.mjs'), strong);
+  r = runBite('--json', '--tier', 'T3');
+  const st = JSON.parse(r.stdout || '{}');
+  ok(r.status === 0 && st.score >= 85, `strong tests: ${st.caught}/${st.planted} caught (${st.score}%), meets the T3 bar, exit ${r.status}${st.missed?.length ? `; missed ${st.missed.map(m => m.after).join(' | ')}` : ''}`);
+  r = runBite();
+  ok(r.stdout.includes('Caught ') && r.stdout.includes('PASS'), 'plain output lists each bug and the score');
+
+  writeFileSync(join(repo, 'tests/price.test.mjs'), weak.replace('price(50), 50', 'price(50), 51'));
+  r = runBite();
+  ok(r.status === 2 && r.stderr.includes("don't pass before"), `tests already failing: exit 2 (exit ${r.status})`);
+  writeFileSync(join(repo, 'tests/price.test.mjs'), strong);
+  r = runBite('--files', 'tests/price.test.mjs');
+  ok(r.status === 2 && r.stderr.includes('No changed source lines'), `only test files changed: exit 2 (exit ${r.status})`);
+
+  // Killed mid-run: the planted bug must not stay in the source.
+  const slow = spawn(process.execPath, [bc, '--test', 'sleep 3; node --test tests/*.test.mjs', '--base', 'main'], { cwd: repo, stdio: 'ignore' });
+  const closed = new Promise(res => slow.on('close', res));
+  await new Promise(res => setTimeout(res, 4500)); // past the baseline run, into the first planted bug
+  const during = readFileSync(join(repo, 'src/price.mjs'), 'utf8');
+  slow.kill('SIGTERM');
+  const code = await closed;
+  ok(during !== changed, 'a bug was planted while the tests ran (the kill lands mid-run)');
+  ok(readFileSync(join(repo, 'src/price.mjs'), 'utf8') === changed && code === 130, `after SIGTERM the source is restored and the exit is 130 (exit ${code})`);
+  let backupLeft = true; try { readFileSync(join(repo, '.atelier/bite-check/backup/src/price.mjs')); } catch { backupLeft = false; }
+  ok(!backupLeft, 'the backup copy is removed after restoring');
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

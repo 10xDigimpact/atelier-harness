@@ -7,7 +7,7 @@ description: Test a change the way a careful QA engineer would. Use after buildi
 
 # atelier-qa
 
-Status: beta (v1.3). The plan, its check and the rules for tests are in place and tested. The edge-case list, property-based tests and abuse cases are in place too. A check that new tests catch planted bugs, and the link into `atelier-review`, come in the next v1.3 pull requests.
+Status: beta (v1.3). The plan, its check and the rules for tests are in place and tested. The edge-case list, property-based tests, abuse cases and the bite check are in place too. The link into `atelier-review` comes in the next v1.3 pull request.
 
 Tests written after the fact tend to repeat the happy path the developer already clicked through. This skill starts from what could go wrong, writes it down as a plan the user can check, and only then writes tests. The tests are plain Playwright and unit tests in the project's own folders, so the team owns them and they run in CI with no Atelier at all.
 
@@ -45,7 +45,14 @@ Also run it whenever the user asks for tests, a regression suite or edge cases f
    ```
 
    With `--generated` it also fails if a scenario has no test file, or the file doesn't mention the scenario's ID.
-8. **Report** in the PR description: the plan's table, what passed, any bug the tests found, and the Not tested list.
+8. **Check the tests bite** (T2 and T3). Plant small bugs in the changed lines and see whether the tests catch them:
+
+   ```bash
+   node <atelier>/skills/atelier-qa/scripts/bite-check.mjs --test "<the project's test command>" --base origin/main --tier T2
+   ```
+
+   It flips comparisons, swaps `&&` and `||`, negates conditions and shifts boundaries by one, one at a time, runs the tests after each, and restores every file, even if stopped. The bar is 70% caught at T2 and 85% at T3; these are starting points, so tell the user if they look wrong for the project. For each bug it lists as missed, write a test that fails on it, or say in the PR why the change makes no difference (some don't).
+9. **Report** in the PR description: the plan's table, what passed, any bug the tests found, and the Not tested list.
 
 `<atelier>` is where Atelier is installed (in a Claude Code plugin, `${CLAUDE_PLUGIN_ROOT}`).
 
@@ -61,7 +68,7 @@ Never delete a failing test, skip it, or loosen an assertion (`toBe` to `toBeTru
 
 ## Done means
 
-`plan-check.mjs --generated` exits 0, the new tests pass in the project's own runner, and the PR description has the plan table and the Not tested list.
+`plan-check.mjs --generated` exits 0, the new tests pass in the project's own runner, `bite-check.mjs` meets the tier's bar (T2 and T3), and the PR description has the plan table, the bite score and the Not tested list.
 
 ## In a chat app without a repository
 
