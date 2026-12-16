@@ -8,7 +8,12 @@
 // and a link to where the files are (for example the CI run's artifact).
 // Replaces its own earlier proof comment so each PR keeps one, up to date.
 //
-//   node publish.mjs --pr 42 .atelier/recordings/checkout
+// Nothing is posted without --yes. Without it, the comment is written to draft.md in
+// the first proof folder, with the list of files it would attach, so the user can look
+// at both first. A CI workflow that a team set up to post proof passes --yes itself.
+//
+//   node publish.mjs --pr 42 .atelier/recordings/checkout          # writes draft.md, posts nothing
+//   node publish.mjs --pr 42 --yes .atelier/recordings/checkout    # posts it
 //   node publish.mjs --pr 42 --artifact-url "$URL" .atelier/recordings/*
 //   node publish.mjs --dry-run .atelier/recordings/checkout     # print the comment, post nothing
 //
@@ -19,11 +24,12 @@
 //   --repo OWNER/NAME  default: GITHUB_REPOSITORY, or the current repository
 //   --artifact-url URL link shown for the full files (CI artifact, preview storage)
 //   --no-media         post the summary only
-//   --dry-run          print the body and the gh command; post nothing
+//   --yes              post the comment (otherwise only draft.md is written)
+//   --dry-run          print the body and the gh command; write and post nothing
 //   --strict           exit 1 unless the comment was posted with its media (default: warn and exit 0;
 //                      the recorder is the check, publishing is reporting)
 //
-// Exit codes: 0 posted (or dry run), 1 with --strict when the media or the comment could not be posted, 2 bad input.
+// Exit codes: 0 posted, drafted or dry run, 1 with --strict when the media or the comment could not be posted, 2 bad input.
 
 import { readFileSync, existsSync, statSync, writeFileSync, readdirSync, mkdtempSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
@@ -117,6 +123,27 @@ function groupByName(proofs) {
   return m;
 }
 
+// The draft shown to the user before anything leaves the machine: the comment as it will
+// read, then every file that would be uploaded with its size.
+export function buildDraft({ body, attach, skipped }, { pr = null, repo = null } = {}) {
+  const where = pr ? `PR #${pr}${repo ? ` in ${repo}` : ''}` : 'the pull request';
+  const lines = [
+    `<!-- Draft of the proof comment for ${where}. Nothing has been posted. -->`,
+    '',
+    body.trimEnd(),
+    '',
+    '---',
+    '',
+    `**Files that would be uploaded to GitHub (${attach.length}):**`,
+    '',
+    ...(attach.length ? attach.map(a => `- \`${a}\` (${(statSync(a).size / 1048576).toFixed(1)} MB)`) : ['- none']),
+    ...(skipped.length ? ['', `Left out: ${skipped.join('; ')}.`] : []),
+    '',
+    'Watch the video and open each screenshot. Check that nothing private shows. Then post with `--yes`.',
+  ];
+  return lines.join('\n') + '\n';
+}
+
 export function ghSupportsAttach(run = execFileSync) {
   try { return /--attach\b/.test(run('gh', ['pr', 'comment', '--help'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })); }
   catch { return false; }
@@ -142,7 +169,7 @@ function removeOldProofComments(repo, pr, keepId) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help || !args._.length) {
-    console.log('Usage: publish.mjs [--pr N] [--repo OWNER/NAME] [--artifact-url URL] [--no-media] [--dry-run] [--strict] PROOF_DIR...');
+    console.log('Usage: publish.mjs [--pr N] [--repo OWNER/NAME] [--artifact-url URL] [--no-media] [--yes] [--dry-run] [--strict] PROOF_DIR...');
     process.exit(args.help ? 0 : 2);
   }
   let proofs;
@@ -161,6 +188,15 @@ function main() {
     console.log(finalBody);
     console.log(`---\ngh ${ghArgs.join(' ')}`);
     if (skipped.length) console.log(`skipped: ${skipped.join('; ')}`);
+    process.exit(0);
+  }
+  if (!args.yes) {
+    const draftFile = join(resolve(args._[0]), 'draft.md');
+    writeFileSync(draftFile, buildDraft({ body: finalBody, attach, skipped }, { pr, repo }));
+    console.log(`Draft written: ${draftFile}`);
+    console.log(`  would attach: ${attach.length ? attach.map(a => basename(a)).join(', ') : 'none'}`);
+    console.log('Nothing posted. Show the user the draft and the files; once they agree, run again with --yes.');
+    if (process.env.GITHUB_ACTIONS) console.log('::notice::Proof comment drafted, not posted. Add --yes to the publish step to post from CI.');
     process.exit(0);
   }
   if (!pr) { console.error('Give --pr N (or run on a pull_request event in GitHub Actions)'); process.exit(2); }
@@ -219,7 +255,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') o.help = true;
-    else if (['--no-media', '--dry-run', '--strict'].includes(a)) o[a.slice(2)] = true;
+    else if (['--no-media', '--dry-run', '--strict', '--yes'].includes(a)) o[a.slice(2)] = true;
     else if (a.startsWith('--')) o[a.slice(2)] = argv[++i];
     else o._.push(a);
   }

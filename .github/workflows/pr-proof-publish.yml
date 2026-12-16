@@ -46,5 +46,6 @@ jobs:
         run: |
           gh --version | head -1
           node skills/atelier-pr-proof/scripts/publish.mjs \
+            --yes \
             --artifact-url "${{ steps.upload.outputs.artifact-url }}" \
             /tmp/atelier-pr-proof-test/trial-signup

@@ -203,6 +203,7 @@ jobs:
         run: |
           gh --version | head -1
           node .atelier/harness/skills/atelier-pr-proof/scripts/publish.mjs \
+            --yes \
             --artifact-url "${{ steps.upload.outputs.artifact-url }}" .atelier/recordings/*
       # T2+: every acceptance criterion in the PR description must be covered by a storyboard
       # chapter with an expect step, and that chapter must pass (atelier-evaluate).
