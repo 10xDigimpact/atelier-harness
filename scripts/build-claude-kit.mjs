@@ -2,6 +2,8 @@
 // Builds the Claude kit: Atelier for Claude chat, Cowork and Projects, without a repository.
 //
 //   node scripts/build-claude-kit.mjs            # write dist/claude/
+//   dist/claude/atelier-for-claude.zip           every skill, the project kit and a plain-language
+//                                                START HERE guide, for people with no code repository
 //   node scripts/build-claude-kit.mjs --out DIR  # write somewhere else
 //
 // It makes:
@@ -141,15 +143,80 @@ export function buildProject(root = ROOT) {
   return { file: 'atelier-design-project.zip', entries };
 }
 
+// One download for people who don't use a code repository: every skill, the design
+// project kit, and a plain-language guide to add them to Claude.
+export const STARTER = 'atelier-for-claude.zip';
+export function starterGuide(version, skills) {
+  const what = JSON.parse(readFileSync(join(ROOT, 'claude/skill-descriptions.json'), 'utf8')).skills;
+  return `# Atelier Harness for Claude: start here
+
+Atelier ${version}. Atelier teaches Claude to work like a senior product team: design that looks crafted, not generated; reviews with a clear verdict; test plans that look for what could go wrong; launch videos. You don't need to write code or use GitHub to use it.
+
+## Before you start
+
+- A Claude account at claude.ai.
+- On a Free, Pro or Max plan: open **Settings > Capabilities** and turn on **Code execution and file creation**. Skills need it.
+- On a Team or Enterprise plan: an owner of your organization turns skills on. Ask them if you don't see Skills in Claude.
+
+## Add Atelier to Claude (about five minutes)
+
+1. Unzip this file. On most computers, double-click it.
+2. Open Claude, then **Customize > Skills**.
+3. Upload a \`.skill\` file from the \`skills\` folder. Do this once for each skill you want. If you're not sure, start with these two:
+   - **atelier-design.skill**: landing pages, websites, app screens and prototypes that look professionally designed.
+   - **atelier-review.skill**: an honest review of a design, a page or some code, with a clear verdict.
+4. Check each skill is switched on in the list.
+5. Start a new chat and ask. Claude uses a skill on its own when your request fits.
+
+## Things to try
+
+- "Design a pricing page for a payroll app for small businesses in Lagos."
+- "Review this screen" (attach a screenshot).
+- "Write a test plan for our new sign-up form" (describe or paste the form).
+- "Plan a 60-second launch video for our new invoicing feature."
+
+## Every skill in this folder
+
+${skills.map(n => `- **${n}.skill**: ${what[n]}`).join('\n')}
+
+## A Claude Project for design work (optional)
+
+\`atelier-design-project.zip\` sets up a Claude Project that keeps Atelier's design method and your product's brief together, so every chat in it starts from the same bar. Unzip it and follow its README.
+
+## Good to know
+
+- Skills you add are private to your account. Team and Enterprise owners can share them with the organization.
+- Without a code repository, Claude builds and checks designs in the chat. Recording videos of a running app and checking work in CI need the full install, which a developer can set up from the docs.
+- Guide from Anthropic: https://support.claude.com/en/articles/12512180-use-skills-in-claude
+- Atelier's docs: ${DOCS}docs/claude-chat.html
+- Questions or problems: https://github.com/10xDigimpact/atelier-harness/issues
+`;
+}
+
+export function buildStarter(skills, project, root = ROOT) {
+  const version = JSON.parse(readFileSync(join(root, '.claude-plugin/plugin.json'), 'utf8')).version;
+  return {
+    file: STARTER,
+    entries: [
+      { name: 'atelier-for-claude/START HERE.md', data: Buffer.from(starterGuide(version, skills.map(s => s.name))) },
+      ...skills.map(s => ({ name: `atelier-for-claude/skills/${s.file}`, data: zip(s.entries) })),
+      { name: `atelier-for-claude/${project.file}`, data: zip(project.entries) },
+    ],
+  };
+}
+
 function main() {
   const oi = process.argv.indexOf('--out');
   const out = oi > 0 ? process.argv[oi + 1] : join(ROOT, 'dist/claude');
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, 'skills'), { recursive: true });
-  for (const s of buildSkills()) writeFileSync(join(out, 'skills', s.file), zip(s.entries));
+  const skills = buildSkills();
+  for (const s of skills) writeFileSync(join(out, 'skills', s.file), zip(s.entries));
   const p = buildProject();
   writeFileSync(join(out, p.file), zip(p.entries));
-  console.log(`Wrote ${relative(process.cwd(), out) || out}: ${readdirSync(join(out, 'skills')).length} skills and ${p.file}`);
+  const st = buildStarter(skills, p);
+  writeFileSync(join(out, st.file), zip(st.entries));
+  console.log(`Wrote ${relative(process.cwd(), out) || out}: ${readdirSync(join(out, 'skills')).length} skills, ${p.file} and ${st.file}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

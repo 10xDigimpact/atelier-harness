@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { zip, buildSkills, buildProject, withDescription, DESCRIPTION_LIMIT, PROJECT_FILES } from './build-claude-kit.mjs';
+import { zip, buildSkills, buildProject, buildStarter, withDescription, DESCRIPTION_LIMIT, PROJECT_FILES, STARTER } from './build-claude-kit.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 let pass = 0, fail = 0;
@@ -101,6 +101,27 @@ ok(/description: Short one\.\n/.test(withDescription('---\nname: x\ndescription:
   rmSync(fake, { recursive: true, force: true });
 }
 ok(typeof buildProject === 'function', 'buildProject is exported for the release workflow');
+
+// The no-code bundle: every skill, the project kit and the START HERE guide.
+{
+  const skills = buildSkills(), project = buildProject();
+  const st = buildStarter(skills, project);
+  const f = join(out, 'starter-test.zip');
+  writeFileSync(f, zip(st.entries));
+  const list = unzipList(f);
+  ok(st.file === STARTER && STARTER === 'atelier-for-claude.zip', 'the bundle is atelier-for-claude.zip');
+  ok(spawnSync('unzip', ['-t', '-q', f]).status === 0, 'the bundle opens with standard tools');
+  ok(skills.every(s => list.includes(`atelier-for-claude/skills/${s.file}`)) && list.includes('atelier-for-claude/atelier-design-project.zip'), `the bundle holds all ${skills.length} skills and the project kit`);
+  const inner = st.entries.find(e => e.name.endsWith('/atelier-design.skill')).data;
+  ok(Buffer.compare(inner, zip(skills.find(s => s.name === 'atelier-design').entries)) === 0, 'each skill in the bundle is the same file as the separate download');
+  const guide = unzipRead(f, 'atelier-for-claude/START HERE.md');
+  ok(skills.every(s => guide.includes(`**${s.file}**`)), 'START HERE lists every skill by file name');
+  ok(guide.includes('Customize > Skills') && guide.includes('Code execution and file creation') && guide.includes('support.claude.com'), 'START HERE says where to upload, what to turn on, and links Anthropic\'s guide');
+  ok(!/\b(npm|npx|git clone|terminal)\b/i.test(guide), 'START HERE asks for no terminal or code tools');
+  ok(Buffer.compare(zip(st.entries), zip(buildStarter(buildSkills(), buildProject()).entries)) === 0, 'a second build gives identical bytes');
+  const release = readFileSync(join(ROOT, '.github/workflows/release.yml'), 'utf8');
+  ok(release.includes('dist/claude/atelier-for-claude.zip'), 'the release workflow attaches the bundle');
+}
 
 rmSync(out, { recursive: true, force: true });
 console.log(`\n${pass} passed, ${fail} failed`);
