@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Added
 - Claude kit: every skill as a `.skill` file to add in Claude (Customize → Skills), with a description under claude.ai's 200-character limit, and a Claude Project kit for UI design and review (paste-in instructions, the design and review skills, their references and lenses, and the brief and design-system templates). Built by `scripts/build-claude-kit.mjs`, tested in CI, and attached to every release. A docs page, "Use in Claude", has the steps. (#57)
 - Redaction in `atelier-pr-proof`: a storyboard's `redact` list masks elements by text, pattern, label, test id, placeholder or CSS selector, in every frame of the video and every screenshot, including content that appears later. Text shaped like a credential is masked without a rule. `fill` steps take `"secret": true`, or read their value from the environment with `{ "env": "NAME" }`, and the recorder refuses a storyboard that contains a credential-shaped value. `proof.md` reports what was masked. (#58)
+- `publish.mjs` writes `draft.md` (the comment as it will read, and every file it would upload with its size) and posts nothing unless it gets `--yes`. The skill now stops for the user's approval between the two. The CI workflow from `atelier-init` passes `--yes`, since the team opted in to posting from CI. (#59)
 
 ## [1.2.1] - 2026-12-09
 

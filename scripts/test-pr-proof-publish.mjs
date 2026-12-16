@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync, rmSync, readFileSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { loadProofs, buildBody, ghSupportsAttach, MARKER } from '../skills/atelier-pr-proof/scripts/publish.mjs';
+import { loadProofs, buildBody, buildDraft, ghSupportsAttach, MARKER } from '../skills/atelier-pr-proof/scripts/publish.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const tmp = '/tmp/atelier-publish-test';
@@ -99,7 +99,7 @@ writeFileSync(join(bin, 'gh'), [
 chmodSync(join(bin, 'gh'), 0o755);
 const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
 const pub = join(root, 'skills/atelier-pr-proof/scripts/publish.mjs');
-const r3 = spawnSync(process.execPath, [pub, '--pr', '7', '--repo', 'o/r', '--artifact-url', 'https://example.com/run/9', one], { encoding: 'utf8', env });
+const r3 = spawnSync(process.execPath, [pub, '--yes', '--pr', '7', '--repo', 'o/r', '--artifact-url', 'https://example.com/run/9', one], { encoding: 'utf8', env });
 const calls = readFileSync(log, 'utf8').split('\n').filter(Boolean);
 const posted = readFileSync(join(tmp, 'posted.md'), 'utf8');
 ok(r3.status === 0 && r3.stdout.includes('Posted proof summary (no media)'), `refused upload falls back to a summary comment (exit ${r3.status})`);
@@ -108,8 +108,30 @@ const postIdx = calls.findLastIndex(c => c.startsWith('pr comment 7') && !c.incl
 const delIdx = calls.findIndex(c => c.startsWith('api -X DELETE'));
 ok(calls.some(c => c === 'api -X DELETE repos/o/r/issues/comments/111') && !calls.some(c => c.endsWith('/999')), 'old proof comment deleted, new one kept');
 ok(postIdx >= 0 && delIdx > postIdx, 'old comment deleted only after the new one posted');
-const r4 = spawnSync(process.execPath, [pub, '--strict', '--pr', '7', '--repo', 'o/r', one], { encoding: 'utf8', env });
+const r4 = spawnSync(process.execPath, [pub, '--yes', '--strict', '--pr', '7', '--repo', 'o/r', one], { encoding: 'utf8', env });
 ok(r4.status === 1, `--strict fails when media was not attached (exit ${r4.status})`);
+
+// 10. Draft before posting: without --yes, draft.md is written and gh is never asked to post.
+const d = buildDraft(buildBody(loadProofs([one])), { pr: 7, repo: 'o/r' });
+ok(d.startsWith('<!-- Draft of the proof comment for PR #7 in o/r. Nothing has been posted. -->'), 'draft says it is a draft and where it would go');
+ok(d.includes('**Files that would be uploaded to GitHub (4):**') && d.includes(`- \`${join(one, 'proof.mp4')}\` (0.0 MB)`), 'draft lists every file to upload with its size');
+ok(d.includes('Then post with `--yes`.'), 'draft ends with what to check and how to post');
+const dOver = buildDraft(buildBody(loadProofs([one]), { limits: { image: 1000, video: 1000 } }));
+ok(dOver.includes('- none') && dOver.includes('Left out: '), 'draft names files left out for size');
+writeFileSync(log, '');
+rmSync(join(one, 'draft.md'), { force: true });
+const r5 = spawnSync(process.execPath, [pub, '--pr', '7', '--repo', 'o/r', one], { encoding: 'utf8', env });
+const calls5 = readFileSync(log, 'utf8').split('\n').filter(Boolean);
+ok(r5.status === 0 && r5.stdout.includes('Nothing posted') && r5.stdout.includes('--yes'), `without --yes nothing is posted (exit ${r5.status})`);
+ok(!calls5.some(c => c.startsWith('pr comment 7') || c.startsWith('api')), `gh was not asked to post or delete anything (${calls5.length} call(s): ${calls5.join(' | ')})`);
+let draftText = ''; try { draftText = readFileSync(join(one, 'draft.md'), 'utf8'); } catch {}
+ok(draftText.includes(MARKER) && draftText.includes('Files that would be uploaded'), 'draft.md written in the proof folder');
+const r6 = spawnSync(process.execPath, [pub, '--pr', '7', '--repo', 'o/r', one], { encoding: 'utf8', env: { ...env, GITHUB_ACTIONS: 'true' } });
+ok(r6.stdout.includes('::notice::Proof comment drafted, not posted'), 'in Actions, a notice says to add --yes');
+const r7 = spawnSync(process.execPath, [pub, '--yes', '--repo', 'o/r', one], { encoding: 'utf8', env: { ...env, GITHUB_EVENT_PATH: '' } });
+ok(r7.status === 2 && r7.stderr.includes('Give --pr N'), `--yes without a PR number exits 2 (exit ${r7.status})`);
+for (const f of ['.github/workflows/pr-proof-publish.yml', 'skills/atelier-init/templates/atelier.yml'])
+  ok(/publish\.mjs \\\n\s+--yes /.test(readFileSync(join(root, f), 'utf8')), `${f} posts with --yes`);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
