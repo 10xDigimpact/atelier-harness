@@ -17,6 +17,24 @@ Reviewers should be able to watch the change before reading the code. The record
 | Change to an existing flow (T2+) | Record the same storyboard on the base branch (`--label before`) and on yours (`--label after`) |
 | Backend only, docs only, T0 | Skip the video; paste test output in the PR |
 
+## Offering proof after a PR opens
+
+When you open or update a PR and the user hasn't asked for proof, ask the script whether to offer it:
+
+```bash
+node <atelier>/skills/atelier-pr-proof/scripts/assess.mjs --pr <n>
+```
+
+It reads the changed files, the title and the description, and the project's setting, then prints one action:
+
+| Action | Do |
+| --- | --- |
+| `offer` | One line: offer a short video (or before/after screenshots, if it suggests `stills`) and say they can answer "always" or "never" |
+| `auto_draft` | Record and draft straight away (steps below), then show the draft. Posting still waits for their yes |
+| `none` | Say nothing about a recording |
+
+It returns `none` for backend, test, docs and CI changes, when the description already has an image or video, and when the setting is `never`. The setting is `ask` unless changed. When the user says "always record PR demos", "stop asking" or "ask me each time", save it with `assess.mjs setting always|never|ask` (or `reset`). It is stored as `"proof"` in `.atelier/config.json`, so commit that file if the whole team should share it.
+
 ## Steps
 
 1. **Storyboard.** From the plan, write the user steps to show into `.atelier/storyboards/<feature>.json`. One chapter per step a user would recognise; 30 to 90 seconds in total; realistic sample data such as `ada@example.com`. Never real customer data, real names or secrets. If anything private could appear on screen, add a `redact` rule for it; read passwords and tokens with `{ "env": "NAME" }`. Credential-shaped text is masked automatically. Format, examples and redaction: load `reference/storyboard.md`.
