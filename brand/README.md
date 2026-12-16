@@ -30,7 +30,8 @@ Below 48 px the weave closes up: the strap sits solid over both legs and the str
 | Logo on dark backgrounds | `svg/logo/logo-horizontal-reversed.svg` |
 | One colour | `svg/logo/*-ink.svg`, `svg/logo/*-cream.svg` |
 | Stacked logo | `svg/logo/logo-stacked-*.svg` |
-| Favicon | `svg/favicon/favicon.svg`, `png/favicon/favicon-{16,32,48}.png` |
+| Favicon on the docs site and browser tabs (the brand icon, weave and all) | `svg/icon/icon-cream.svg`, `png/favicon/icon-{32,48}.png` |
+| Closed-weave favicon, for places that show it at 16 px only | `svg/favicon/favicon.svg`, `png/favicon/favicon-{16,32,48}.png` |
 | GitHub social preview (1280×640) | `png/social/github-social-preview.png` |
 | README banner (1600×720, shown at 800) | `png/banner/readme-banner.png` |
 | Announcement posts on X, LinkedIn and others (1200×675) | `png/banner/social-banner.png` |

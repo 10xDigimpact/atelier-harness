@@ -135,8 +135,9 @@ function layout({ out, title, description, body, toc = [], nav = true, wide = fa
 <meta name="theme-color" content="#f4ecdd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161a20" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="${r('assets/favicon.svg')}" type="image/svg+xml">
-<link rel="icon" href="${r('assets/favicon-32.png')}" type="image/png" sizes="32x32">
+<link rel="icon" href="${r('assets/icon.svg')}" type="image/svg+xml">
+<link rel="icon" href="${r('assets/icon-32.png')}" type="image/png" sizes="32x32">
+<link rel="icon" href="${r('assets/icon-48.png')}" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="${r('assets/apple-touch-icon.png')}">
 <link rel="stylesheet" href="${r('assets/site.css')}">
 </head>
@@ -224,8 +225,10 @@ export async function build(home) {
   const brand = {
     'logo.svg': 'svg/logo/logo-horizontal-color.svg',
     'logo-reversed.svg': 'svg/logo/logo-horizontal-reversed.svg',
-    'favicon.svg': 'svg/favicon/favicon.svg',
-    'favicon-32.png': 'png/favicon/favicon-32.png',
+    // The tab icon is the brand icon itself. New file names, so browsers drop the old cached one.
+    'icon.svg': 'svg/icon/icon-cream.svg',
+    'icon-32.png': 'png/favicon/icon-32.png',
+    'icon-48.png': 'png/favicon/icon-48.png',
     'apple-touch-icon.png': 'png/icon/icon-cream-square-1024.png',
     'social.png': 'png/social/github-social-preview.png',
   };

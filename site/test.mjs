@@ -81,7 +81,7 @@ for (const font of ['instrument-sans', 'jetbrains-mono']) ok(statSync(join(OUT, 
 
 // Brand: the site's logo, icons and social card are the files in brand/, unchanged,
 // and the palette is the brand's.
-for (const [asset, src] of Object.entries({ 'logo.svg': 'svg/logo/logo-horizontal-color.svg', 'logo-reversed.svg': 'svg/logo/logo-horizontal-reversed.svg', 'favicon.svg': 'svg/favicon/favicon.svg', 'favicon-32.png': 'png/favicon/favicon-32.png', 'apple-touch-icon.png': 'png/icon/icon-cream-square-1024.png', 'social.png': 'png/social/github-social-preview.png' })) {
+for (const [asset, src] of Object.entries({ 'logo.svg': 'svg/logo/logo-horizontal-color.svg', 'logo-reversed.svg': 'svg/logo/logo-horizontal-reversed.svg', 'icon.svg': 'svg/icon/icon-cream.svg', 'icon-32.png': 'png/favicon/icon-32.png', 'icon-48.png': 'png/favicon/icon-48.png', 'apple-touch-icon.png': 'png/icon/icon-cream-square-1024.png', 'social.png': 'png/social/github-social-preview.png' })) {
   ok(readFileSync(join(OUT, 'assets', asset)).equals(readFileSync(join(ROOT, 'brand', src))), `assets/${asset} is brand/${src}`);
 }
 const css = readFileSync(join(OUT, 'assets/site.css'), 'utf8').toLowerCase();
