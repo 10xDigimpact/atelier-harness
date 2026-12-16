@@ -1,6 +1,16 @@
 # Use Atelier in Claude
 
-Atelier works in Claude chat, Cowork and Claude Projects, without a code repository. There are two ways in: add the skills to your Claude account, or set up a Claude Project for design and review.
+Atelier works in Claude chat, Cowork and Claude Projects, without a code repository. You don't need to write code, use GitHub or open a terminal.
+
+## Quick start: no code needed
+
+1. Download **[atelier-for-claude.zip](https://github.com/10xDigimpact/atelier-harness/releases/latest/download/atelier-for-claude.zip)** and unzip it.
+2. Open **START HERE.md** inside it and follow the steps. In short: in Claude, open **Customize → Skills** and upload the `.skill` files you want, starting with `atelier-design.skill` and `atelier-review.skill`.
+3. Start a new chat and ask: "Design a pricing page for a payroll app", or "Review this screen" with a screenshot.
+
+On Free, Pro and Max plans, turn on **Code execution and file creation** in **Settings → Capabilities** first. On Team and Enterprise plans, an owner turns skills on.
+
+The zip holds every skill, the design project kit below, and the guide. The sections below are the same steps in more detail, for one skill at a time.
 
 ## Add the skills to your account
 

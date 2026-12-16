@@ -44,8 +44,8 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           node scripts/build-claude-kit.mjs
-          gh release upload "$TAG" dist/claude/skills/*.skill dist/claude/atelier-design-project.zip --clobber
-          echo "Attached $(ls dist/claude/skills | wc -l) skills and the design project kit"
+          gh release upload "$TAG" dist/claude/skills/*.skill dist/claude/atelier-design-project.zip dist/claude/atelier-for-claude.zip --clobber
+          echo "Attached $(ls dist/claude/skills | wc -l) skills, the design project kit and atelier-for-claude.zip"
       - name: Move the major tag
         if: ${{ !github.event.release.prerelease }}
         env:
