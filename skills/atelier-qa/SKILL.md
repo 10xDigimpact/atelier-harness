@@ -5,7 +5,7 @@ description: Test a change the way a careful QA engineer would. Use after buildi
 
 # atelier-qa
 
-Status: beta (v1.3). The plan, its check and the rules for tests are in place and tested. Reference lists for edge and abuse cases, a check that new tests catch planted bugs, and the link into `atelier-review` come in the next v1.3 pull requests.
+Status: beta (v1.3). The plan, its check and the rules for tests are in place and tested. The edge-case list and property-based tests are in place too. The abuse-case list, a check that new tests catch planted bugs, and the link into `atelier-review` come in the next v1.3 pull requests.
 
 Tests written after the fact tend to repeat the happy path the developer already clicked through. This skill starts from what could go wrong, writes it down as a plan the user can check, and only then writes tests. The tests are plain Playwright and unit tests in the project's own folders, so the team owns them and they run in CI with no Atelier at all.
 
@@ -25,6 +25,8 @@ Also run it whenever the user asks for tests, a regression suite or edge cases f
 1. **Read the change.** The plan (`.atelier/plan.md` or the PR description), the diff, and `docs/PRODUCT.md` for who uses it and why. Note the inputs, the states, the people allowed to do it, and anything stored or sent.
 2. **Explore the running app.** Start from a seed: the `atelier-pr-proof` storyboard for the feature if there is one, otherwise a short Playwright test that logs in and opens the screen. Walk the feature in a real browser and note the actual labels, roles and messages, so the tests use what users see.
 3. **Write the plan** in `.atelier/qa/<feature>.md`: one row per scenario, with its type (`happy`, `edge`, `negative`, `a11y`, `abuse`) and layer (`unit`, `api`, `e2e`). Put each check at the lowest layer that can catch it; keep end-to-end tests for what only a browser shows. List what you won't test and why. Format and an example: load `reference/test-plan.md`.
+
+   Find the edge cases before you write the rows: load `reference/edge-cases.md` and go through its groups (input, state, time, permissions, data) against the feature. For pure functions, plan a property-based test instead of a handful of examples (`reference/property-tests.md`).
 4. **Check the plan:**
 
    ```bash
