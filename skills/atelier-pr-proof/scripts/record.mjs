@@ -31,7 +31,7 @@
 //
 // Exit codes: 0 = story played with no errors, 1 = a step failed or errors were logged, 2 = could not run.
 
-import { mkdirSync, writeFileSync, readFileSync, existsSync, renameSync, statSync, rmSync, readdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, renameSync, statSync, rmSync, readdirSync, realpathSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -651,4 +651,4 @@ function parseArgs(argv) {
   return o;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(e => { console.error(e.stack || e.message); process.exit(2); });
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main().catch(e => { console.error(e.stack || e.message); process.exit(2); });

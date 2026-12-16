@@ -18,7 +18,7 @@
 //
 // Exit codes: 0 ok, 2 bad input.
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 // Order used when the project doesn't name a preferred reviewer.
@@ -105,4 +105,4 @@ function main() {
   console.error('Commands: runners, prompt, gate-plan'); process.exit(2);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main();

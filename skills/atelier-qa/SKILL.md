@@ -5,7 +5,7 @@ description: Test a change the way a careful QA engineer would. Use after buildi
 
 # atelier-qa
 
-Status: beta (v1.3). The plan, its check and the rules for tests are in place and tested. The edge-case list, property-based tests, abuse cases and the bite check are in place too. The link into `atelier-review` comes in the next v1.3 pull request.
+Status: beta (v1.3). The plan, its check and the rules for tests are in place and tested. The edge-case list, property-based tests, abuse cases, the bite check and the report that `atelier-review` reads are in place too. Not yet used on a real project's pull requests.
 
 Tests written after the fact tend to repeat the happy path the developer already clicked through. This skill starts from what could go wrong, writes it down as a plan the user can check, and only then writes tests. The tests are plain Playwright and unit tests in the project's own folders, so the team owns them and they run in CI with no Atelier at all.
 
@@ -50,7 +50,14 @@ Also run it whenever the user asks for tests, a regression suite or edge cases f
    ```
 
    It flips comparisons, swaps `&&` and `||`, negates conditions and shifts boundaries by one, one at a time, runs the tests after each, and restores every file, even if stopped. The bar is 70% caught at T2 and 85% at T3; these are starting points, so tell the user if they look wrong for the project. For each bug it lists as missed, write a test that fails on it, or say in the PR why the change makes no difference (some don't).
-9. **Report** in the PR description: the plan's table, what passed, any bug the tests found, and the Not tested list.
+9. **Report.** Write the report the PR and the reviewers read:
+
+   ```bash
+   node <atelier>/skills/atelier-qa/scripts/bite-check.mjs --test "<test command>" --tier T2 --json > .atelier/qa/<feature>-bite.json
+   node <atelier>/skills/atelier-qa/scripts/qa-report.mjs .atelier/qa/<feature>.md --bite .atelier/qa/<feature>-bite.json
+   ```
+
+   It writes `.atelier/qa/<feature>-report.md`: the verdict, the scenarios and their tests, any plan problems, the planted bugs the tests missed, and the Not tested list. Paste it into the PR description; `atelier-review`'s tests reviewer reads it.
 
 `<atelier>` is where Atelier is installed (in a Claude Code plugin, `${CLAUDE_PLUGIN_ROOT}`).
 

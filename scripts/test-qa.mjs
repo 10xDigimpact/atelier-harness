@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parsePlan, checkPlan } from '../skills/atelier-qa/scripts/plan-check.mjs';
 import { candidates, pick, changedLines } from '../skills/atelier-qa/scripts/bite-check.mjs';
+import { buildReport, REPORT_MARK } from '../skills/atelier-qa/scripts/qa-report.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -85,6 +86,41 @@ r = spawnSync(process.execPath, [cli, join(tmp, 'nope.md')], { encoding: 'utf8' 
 ok(r.status === 2, `missing plan exits 2 (exit ${r.status})`);
 r = spawnSync(process.execPath, [cli, join(tmp, 'good.md'), '--json'], { encoding: 'utf8' });
 ok(JSON.parse(r.stdout)[0].pass === true, '--json prints the results');
+
+// QA report: plan, check and bite result in one Markdown section for the PR and the reviewer.
+{
+  const proj2 = join(tmp, 'report');
+  mkdirSync(join(proj2, 't'), { recursive: true });
+  writeFileSync(join(proj2, 't/a.spec.ts'), "test('Q1 signs up', () => {});\ntest('Q3 asks for an email', () => {});\n");
+  writeFileSync(join(proj2, 't/b.test.ts'), "it('Q2 accepts a long email', () => {});\n");
+  const good = plan([H, E, N]);
+  const biteOk = { score: 80, caught: 8, planted: 10, missed: [{ file: 'src/a.ts', line: 4, operator: 'shift boundary', before: 'if (n < 255)', after: 'if (n <= 255)' }] };
+  const r1 = buildReport(good, { bite: biteOk, root: proj2 });
+  ok(r1.ok && r1.text.startsWith(REPORT_MARK) && r1.text.includes('✅ plan and tests match; bite check: 8 of 10 planted bugs caught (80%, bar 70%).'), 'report: plan matches and the bite score clears the T2 bar');
+  ok(r1.text.includes('| Q2 | 255-char email | edge | unit | `t/b.test.ts` |') && r1.text.includes('1 happy, 1 edge, 1 negative'), 'report lists every scenario with its test and the counts');
+  ok(r1.text.includes('`src/a.ts:4` shift boundary: `if (n < 255)` → `if (n <= 255)`'), 'report lists each planted bug the tests missed');
+  ok(r1.text.includes('**Not tested**') && r1.text.includes('Nothing left out.'), "report carries the plan's Not tested list");
+  const r2 = buildReport(good, { root: proj2 });
+  ok(!r2.ok && r2.text.includes('bite check: not run (T2 needs 70%)'), 'report: a T2 plan with no bite check is not ok, and says so');
+  const r3 = buildReport(good, { bite: { ...biteOk, score: 50, caught: 5 }, root: proj2 });
+  ok(!r3.ok && r3.text.startsWith(REPORT_MARK + '\n## QA: x (T2)\n\n❌'), 'report: a bite score under the bar is not ok');
+  const r4 = buildReport(plan([H]).replace('Tier: T2', 'Tier: T1'), { root: proj2 });
+  ok(r4.ok && !r4.text.includes('bite check'), 'report: T1 needs no bite check');
+  const r5 = buildReport(good.replace('t/b.test.ts |', 't/missing.test.ts |'), { bite: biteOk, root: proj2 });
+  ok(!r5.ok && r5.text.includes('**Plan check problems**') && r5.text.includes('does not exist'), 'report: plan problems are listed');
+  const rc = join(root, 'skills/atelier-qa/scripts/qa-report.mjs');
+  writeFileSync(join(proj2, 'plan.md'), good);
+  writeFileSync(join(proj2, 'bite.json'), JSON.stringify(biteOk));
+  let cr = spawnSync(process.execPath, [rc, 'plan.md', '--bite', 'bite.json'], { cwd: proj2, encoding: 'utf8' });
+  ok(cr.status === 0 && readFileSync(join(proj2, 'plan-report.md'), 'utf8').includes('80%'), `CLI writes plan-report.md next to the plan (exit ${cr.status})`);
+  writeFileSync(join(proj2, 'bad.json'), '{"x":1}');
+  cr = spawnSync(process.execPath, [rc, 'plan.md', '--bite', 'bad.json'], { cwd: proj2, encoding: 'utf8' });
+  ok(cr.status === 2, `CLI refuses a file that isn't bite-check output (exit ${cr.status})`);
+  const lens = readFileSync(join(root, 'skills/atelier-review/reference/lenses/tests.md'), 'utf8');
+  ok(lens.includes('.atelier/qa/*-report.md') && lens.includes('planted bug the tests missed'), "atelier-review's tests lens reads the QA report");
+  const router = readFileSync(join(root, 'skills/atelier-router/SKILL.md'), 'utf8');
+  ok(['| T1 |', '| T2 |', '| T3 |'].every(t => router.split('\n').find(l => l.startsWith(t))?.includes('atelier-qa')), 'atelier-router puts atelier-qa in the T1, T2 and T3 steps');
+}
 
 // Bite check: a throwaway git repository with a change and two test suites, one weak, one strong.
 {
