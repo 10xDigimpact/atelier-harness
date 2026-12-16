@@ -39,7 +39,7 @@
 //
 // Exit codes: 0 posted, drafted or dry run, 1 with --strict when the media or the comment could not be posted, 2 bad input.
 
-import { readFileSync, existsSync, statSync, writeFileSync, readdirSync, mkdtempSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, writeFileSync, readdirSync, mkdtempSync, realpathSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
@@ -346,4 +346,4 @@ function parseArgs(argv) {
   return o;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main();

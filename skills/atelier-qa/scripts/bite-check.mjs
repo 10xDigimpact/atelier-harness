@@ -26,7 +26,7 @@
 //
 // Exit codes: 0 at or above --min, 1 below it, 2 could not run (no changes, tests already failing).
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, copyFileSync, realpathSync } from 'node:fs';
 import { join, extname, dirname, resolve } from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -215,4 +215,4 @@ function parseArgs(argv) {
   return o;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(e => { console.error(e.stack || e.message); process.exit(2); });
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main().catch(e => { console.error(e.stack || e.message); process.exit(2); });

@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/validate-skills.mjs
+      - name: Scripts run when installed through symlinks
+        run: node scripts/test-entry-points.mjs
       - name: Required checks match the workflows
         run: python3 -m pip install --quiet pyyaml && python3 scripts/check-ruleset.py
       - name: Claude plugin directory rules

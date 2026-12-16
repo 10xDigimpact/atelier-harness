@@ -17,7 +17,7 @@
 //
 // The zips are built here, with fixed timestamps, so the same input gives the same bytes.
 
-import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, existsSync, realpathSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { deflateRawSync, crc32 } from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -219,6 +219,6 @@ function main() {
   console.log(`Wrote ${relative(process.cwd(), out) || out}: ${readdirSync(join(out, 'skills')).length} skills, ${p.file} and ${st.file}`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   try { main(); } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); }
 }

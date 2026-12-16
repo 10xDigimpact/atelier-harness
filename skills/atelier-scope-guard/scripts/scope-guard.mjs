@@ -20,7 +20,7 @@
 // Always allowed without a plan entry: lockfiles, CHANGELOG.md, and .atelier/.
 // Exit codes: 0 in scope, 1 unexplained files (or no plan with --require-plan), 2 bad input.
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
@@ -161,4 +161,4 @@ function main() {
   process.exit(r.unexplained.length ? 1 : 0);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main();

@@ -17,7 +17,7 @@
 //
 // Exit codes: 0 report written (it says what failed), 2 bad input.
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parsePlan, checkPlan, TYPES } from './plan-check.mjs';
 import { BARS } from './bite-check.mjs';
@@ -90,4 +90,4 @@ function main() {
   process.exit(0);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main();

@@ -17,7 +17,7 @@
 //
 // Exit codes: 0 every plan passes, 1 a plan fails, 2 bad input.
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -119,4 +119,4 @@ function main() {
   process.exit(results.every(r => r.pass) ? 0 : 1);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main();

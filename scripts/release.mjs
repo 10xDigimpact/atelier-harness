@@ -12,7 +12,7 @@
 //
 // Exit codes: 0 ok, 1 check failed, 2 bad input.
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -90,4 +90,4 @@ function main() {
   console.error('Commands: bump VERSION, notes VERSION, check vVERSION, current'); process.exit(2);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main();

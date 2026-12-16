@@ -24,6 +24,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Changed
 - The docs site's browser-tab icon is now the brand icon itself (the cream tile with the woven mark, `brand/svg/icon/icon-cream.svg`), with 32 and 48 px PNGs rendered from it, instead of the closed-weave small-size favicon. The files have new names, so browsers drop the old cached icon. (#71)
 
+### Fixed
+- Every script now runs when reached through a symlink. The `skills` installer links skills into place by default, and Node resolves symlinks for the running module but not for the path it was started with, so each script's entry check failed and it exited 0 without doing anything: recordings, checks and gates silently "passed". The check now resolves the real path, and a CI test runs all 21 scripts through a symlink. (#73)
+
 ## [1.2.1] - 2026-12-09
 
 A privacy policy for the Claude plugin directory listing.
