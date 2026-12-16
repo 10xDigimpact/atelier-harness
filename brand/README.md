@@ -32,6 +32,8 @@ Below 48 px the weave closes up: the strap sits solid over both legs and the str
 | Stacked logo | `svg/logo/logo-stacked-*.svg` |
 | Favicon | `svg/favicon/favicon.svg`, `png/favicon/favicon-{16,32,48}.png` |
 | GitHub social preview (1280×640) | `png/social/github-social-preview.png` |
+| README banner (1600×720, shown at 800) | `png/banner/readme-banner.png` |
+| Announcement posts on X, LinkedIn and others (1200×675) | `png/banner/social-banner.png` |
 
 ## Rules
 
@@ -39,3 +41,7 @@ Below 48 px the weave closes up: the strap sits solid over both legs and the str
 - **Minimum sizes:** mark 16 px, horizontal logo 96 px wide, print 8 mm.
 - **Coral** goes only on ink. On cream, the strap is rust.
 - The lettering in every logo is outlined, so it needs no font.
+
+## The banners
+
+Both banners come from `src/banner.html`, in the site's fonts. After changing it, build the site once (`node site/build.mjs`) for the fonts, then run `node scripts/build-banner.mjs`. It fails if any text runs past the edge.

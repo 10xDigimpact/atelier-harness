@@ -1,10 +1,7 @@
 <div align="center">
 
 <h1>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/svg/logo/logo-horizontal-reversed.svg">
-    <img src="brand/svg/logo/logo-horizontal-color.svg" alt="Atelier Harness" width="420">
-  </picture>
+  <img src="brand/png/banner/readme-banner.png" width="800" alt="Atelier Harness. From first commit to launch day. Open-source skills that give any coding agent a design lead, a QA engineer, a reviewer and a launch studio: route, design, test, review, prove, launch.">
 </h1>
 
 **From first commit to launch day. Any agent. Beautiful by default.**
