@@ -120,6 +120,71 @@ jobs:
         if: env.BUILD_CMD != ''
         run: ${{ env.BUILD_CMD }}
 
+  # Test plans and tests (atelier-qa). From T1: every QA plan the PR adds or changes
+  # (.atelier/qa/<feature>.md) must match its tests. T2 and T3 need a plan, and the tests
+  # must catch small bugs planted in the changed lines: 70% at T2, 85% at T3.
+  qa:
+    needs: tier
+    if: ${{ vars.ATELIER_SKIP_QA != 'true' && needs.tier.outputs.tier != 'T0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TIER: ${{ needs.tier.outputs.tier }}
+      # A faster command for the bite check (it runs the tests once per planted bug), e.g. "npm run test:unit".
+      BITE_TEST_CMD: ${{ vars.ATELIER_BITE_TEST_CMD }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v7
+        with:
+          repository: 10xDigimpact/atelier-harness
+          ref: ${{ env.ATELIER_REF }}
+          path: .atelier/harness
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Plans in this PR
+        id: plans
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          plans=$(git diff --name-only --diff-filter=AM "origin/${{ github.base_ref }}...HEAD" -- '.atelier/qa/*.md' | grep -v -- '-report\.md$' | tr '\n' ' ' || true)
+          echo "list=$plans" >> "$GITHUB_OUTPUT"
+          if [ -z "$plans" ] && { [ "$TIER" = "T2" ] || [ "$TIER" = "T3" ]; } && [ "${{ vars.ATELIER_REQUIRE_QA_PLAN }}" != "false" ]; then
+            echo "::error::A $TIER change needs a QA plan in .atelier/qa/<feature>.md (atelier-qa). Set the repository variable ATELIER_REQUIRE_QA_PLAN=false to turn this off."
+            exit 1
+          fi
+      - name: Install
+        if: steps.plans.outputs.list != '' && env.INSTALL_CMD != ''
+        run: ${{ env.INSTALL_CMD }}
+      - name: Plans match their tests
+        if: steps.plans.outputs.list != ''
+        run: node .atelier/harness/skills/atelier-qa/scripts/plan-check.mjs ${{ steps.plans.outputs.list }} --tier "$TIER" --generated
+      - name: Bite check
+        id: bite
+        if: always() && steps.plans.outputs.list != '' && (env.TIER == 'T2' || env.TIER == 'T3') && (env.BITE_TEST_CMD != '' || env.TEST_CMD != '') && vars.ATELIER_SKIP_BITE_CHECK != 'true'
+        run: |
+          set +e
+          node .atelier/harness/skills/atelier-qa/scripts/bite-check.mjs --test "${BITE_TEST_CMD:-$TEST_CMD}" \
+            --base "origin/${{ github.base_ref }}" --tier "$TIER" --max "${{ vars.ATELIER_BITE_MAX || '25' }}" --json > /tmp/bite.json
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          # 2 means nothing to plant bugs in (no changed source lines): not a failure.
+          if [ "$code" = "2" ]; then rm -f /tmp/bite.json; fi
+      - name: Report
+        if: always() && steps.plans.outputs.list != ''
+        run: |
+          for p in ${{ steps.plans.outputs.list }}; do
+            bite=""; [ -s /tmp/bite.json ] && bite="--bite /tmp/bite.json"
+            node .atelier/harness/skills/atelier-qa/scripts/qa-report.mjs "$p" --tier "$TIER" $bite --stdout >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Bite check result
+        if: always() && steps.bite.outputs.code == '1'
+        run: |
+          echo "::error::The tests missed too many planted bugs for $TIER. The run summary lists each one: write a test that fails on it, or explain in the PR why it changes nothing."
+          exit 1
+
   # Plays the storyboards this PR adds or changes (.atelier/storyboards/*.json), then posts the
   # video and screenshots on the PR. Fails if a story step fails or the page logs errors.
   proof:

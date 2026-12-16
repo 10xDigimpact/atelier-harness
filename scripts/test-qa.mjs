@@ -122,6 +122,23 @@ ok(JSON.parse(r.stdout)[0].pass === true, '--json prints the results');
   ok(['| T1 |', '| T2 |', '| T3 |'].every(t => router.split('\n').find(l => l.startsWith(t))?.includes('atelier-qa')), 'atelier-router puts atelier-qa in the T1, T2 and T3 steps');
 }
 
+// The CI job atelier-init installs in projects.
+{
+  const tpl = readFileSync(join(root, 'skills/atelier-init/templates/atelier.yml'), 'utf8');
+  const job = tpl.split(/^  qa:$/m)[1]?.split(/^  [a-z-]+:$/m)[0] ?? '';
+  ok(job.length > 0, 'the atelier-init workflow has a qa job');
+  ok(/if: \$\{\{ vars\.ATELIER_SKIP_QA != 'true' && needs\.tier\.outputs\.tier != 'T0' \}\}/.test(job), 'qa skips T0 and can be turned off with ATELIER_SKIP_QA');
+  ok(job.includes('plan-check.mjs') && job.includes('--generated'), 'qa checks each changed plan against its tests');
+  ok(job.includes('bite-check.mjs') && job.includes('--tier "$TIER"') && /env\.TIER == 'T2' \|\| env\.TIER == 'T3'/.test(job), 'qa runs the bite check at T2 and T3, with the tier bar');
+  ok(job.includes('ATELIER_BITE_TEST_CMD') && job.includes('ATELIER_BITE_MAX') && job.includes('ATELIER_SKIP_BITE_CHECK'), 'the bite check takes a faster test command, a bug budget and an off switch');
+  ok(job.includes('ATELIER_REQUIRE_QA_PLAN') && job.includes('needs a QA plan'), 'a T2 or T3 change without a plan fails, unless the project turns that off');
+  ok(job.includes('qa-report.mjs') && job.includes('GITHUB_STEP_SUMMARY'), 'the QA report goes into the run summary');
+  ok(job.includes('if [ "$code" = "2" ]'), 'nothing to plant bugs in (exit 2) is not a failure');
+  const init = readFileSync(join(root, 'skills/atelier-init/SKILL.md'), 'utf8');
+  ok(['.atelier/bite-check/', '.atelier/qa/*-report.md', '.atelier/qa/*-bite.json'].every(g => init.includes(g)), 'atelier-init ignores generated QA files');
+  ok(init.includes('`qa`') && init.includes('ATELIER_BITE_TEST_CMD'), 'atelier-init names the qa job as required and documents its variables');
+}
+
 // Bite check: a throwaway git repository with a change and two test suites, one weak, one strong.
 {
   const line = c => candidates('a.ts', c, new Set([1])).map(x => x.operator);
