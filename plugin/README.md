@@ -30,4 +30,5 @@ When you ask for it, a skill may ask Claude to read or change files in your proj
 
 - Documentation: https://10xdigimpact.github.io/atelier-harness/
 - Source, full install and issues: https://github.com/10xDigimpact/atelier-harness
+- Privacy: https://10xdigimpact.github.io/atelier-harness/project/privacy.html
 - Licence: MIT (see LICENSE)

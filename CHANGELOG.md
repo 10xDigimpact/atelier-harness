@@ -4,6 +4,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-09
+
+A privacy policy for the Claude plugin directory listing.
+
+### Added
+- Privacy page on the docs site (`project/privacy.html`, linked from every page's footer and the README): what each part of Atelier handles and where data goes. In short: Atelier collects nothing, and sends data only to services you set up yourself. (#56)
+- The directory edition's manifest gives the listing a privacy policy, documentation and support link (`privacyPolicyUrl`, `documentationUrl`, `supportUrl`), which the portal's Listing step asks for. A site test checks they point at pages the site builds. (#56)
+
 ## [1.2.0] - 2026-12-09
 
 A directory edition of Atelier that the Claude plugin directory accepts, and the docs site on the brand.
