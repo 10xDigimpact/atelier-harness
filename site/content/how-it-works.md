@@ -35,6 +35,7 @@ Models find problems; scripts decide what blocks. A review finding blocks only w
 - **[atelier-design](../../skills/atelier-design/SKILL.md)** holds every screen to a senior designer's bar.
 - **[atelier-scope-guard](../../skills/atelier-scope-guard/SKILL.md)** keeps a change to the files its plan names.
 - **[atelier-evaluate](../../skills/atelier-evaluate/SKILL.md)** checks acceptance criteria by using the product.
+- **[atelier-qa](../../skills/atelier-qa/SKILL.md)** plans tests from the change, then writes Playwright and unit tests the team owns.
 - **[atelier-review](../../skills/atelier-review/SKILL.md)** plans reviewers by tier and gates on their findings.
 - **[atelier-pr-proof](../../skills/atelier-pr-proof/SKILL.md)** records the change and posts it on the PR.
 - **[atelier-launch-video](../../skills/atelier-launch-video/SKILL.md)** and **[atelier-voice](../../skills/atelier-voice/SKILL.md)** turn a finished feature group into launch videos for each market.
