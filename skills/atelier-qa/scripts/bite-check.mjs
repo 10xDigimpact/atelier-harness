@@ -12,7 +12,7 @@
 // original is kept in .atelier/bite-check/backup until the run ends.
 //
 //   node bite-check.mjs --test "npm test" --base origin/main --tier T2
-//   node bite-check.mjs --test "npx vitest run" --files src/price.ts,src/dates.ts --min 80
+//   node bite-check.mjs --test "npm run test:unit" --files src/price.ts,src/dates.ts --min 80
 //
 // Options:
 //   --test CMD      the project's test command (required); exit 0 means the tests passed
