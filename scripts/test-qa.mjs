@@ -54,7 +54,7 @@ ok(has(checkPlan(parsePlan(plan([H, E, N])), { generated: true, root: proj }), '
 
 // The code examples in the references are valid code (they were also run once with
 // fast-check and Hypothesis installed; CI checks the syntax only, to stay offline).
-for (const f of ['property-tests.md', 'playwright-rules.md', 'edge-cases.md', 'test-plan.md']) {
+for (const f of ['property-tests.md', 'playwright-rules.md', 'edge-cases.md', 'test-plan.md', 'abuse-cases.md']) {
   const text = readFileSync(join(root, 'skills/atelier-qa/reference', f), 'utf8');
   for (const [i, [, lang, code]] of [...text.matchAll(/```(js|python)\n([\s\S]*?)```/g)].entries()) {
     const file = join(tmp, `${f}-${i}.${lang === 'js' ? 'mjs' : 'py'}`);
@@ -64,7 +64,10 @@ for (const f of ['property-tests.md', 'playwright-rules.md', 'edge-cases.md', 't
   }
 }
 const skill = readFileSync(join(root, 'skills/atelier-qa/SKILL.md'), 'utf8');
-ok(['edge-cases.md', 'property-tests.md'].every(f => skill.includes(`reference/${f}`)), 'SKILL.md tells the agent when to load the edge-case and property-test references');
+ok(['edge-cases.md', 'property-tests.md', 'abuse-cases.md'].every(f => skill.includes(`reference/${f}`)), 'SKILL.md tells the agent when to load the edge-case, property-test and abuse-case references');
+const abuse = readFileSync(join(root, 'skills/atelier-qa/reference/abuse-cases.md'), 'utf8');
+ok(Array.from({ length: 10 }, (_, i) => `A${String(i + 1).padStart(2, '0')} `).every(c => abuse.includes(`**${c}`)), 'abuse-cases.md covers all ten OWASP Top 10:2025 categories');
+ok(/never production/i.test(abuse) && /never production/i.test(skill), 'both say abuse tests never run against production');
 
 // CLI
 const cli = join(root, 'skills/atelier-qa/scripts/plan-check.mjs');
