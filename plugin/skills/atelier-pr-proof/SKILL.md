@@ -16,6 +16,7 @@ Reviewers should be able to watch the change before reading the code. The record
 | Change | Proof |
 | --- | --- |
 | New or changed UI, or a user-visible flow | Storyboard and recording |
+| Layout, spacing, colour, type or copy only | Screenshots with `--stills`, no video. Record `--label before` on the base branch and `--label after` on yours; the second run puts each width's pair side by side in `compare-w<width>.png`, and the PR gets those |
 | Change to an existing flow (T2+) | Record the same storyboard on the base branch (`--label before`) and on yours (`--label after`) |
 | Backend only, docs only, T0 | Skip the video; paste test output in the PR |
 
@@ -31,7 +32,7 @@ It reads the changed files, the title and the description, and the project's set
 
 | Action | Do |
 | --- | --- |
-| `offer` | One line: offer a short video (or before/after screenshots, if it suggests `stills`) and say they can answer "always" or "never" |
+| `offer` | One line: offer a short video (or before/after screenshots with `--stills`, if it suggests `stills`) and say they can answer "always" or "never" |
 | `auto_draft` | Record and draft straight away (steps below), then show the draft. Posting still waits for their yes |
 | `none` | Say nothing about a recording |
 

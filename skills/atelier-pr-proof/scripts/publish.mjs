@@ -81,13 +81,19 @@ export function buildBody(proofs, { media = true, artifactUrl = null, limits = L
     const ba = items.length === 2 && items[0].proof.label === 'before' && items[1].proof.label === 'after';
     if (ba) {
       out.push(`### ${name}: before and after`, '');
-      out.push('| Before | After |', '| --- | --- |');
-      const cell = x => { const g = use(x.dir, x.proof.gif, 'image'); return g ? `![${x.proof.label}](${g})` : status(x.proof); };
-      out.push(`| ${cell(items[0])} | ${cell(items[1])} |`, '');
+      const compare = (items[1].proof.compare ?? []).map(c => ({ w: c.width, ref: use(items[1].dir, c.file, 'image') })).filter(c => c.ref);
+      if (compare.length) {
+        // Stitched pairs from record.mjs: one image per width, before on the left.
+        for (const c of compare) out.push(`**${c.w} px**`, '', `![Before and after at ${c.w} px](${c.ref})`, '');
+      } else {
+        out.push('| Before | After |', '| --- | --- |');
+        const cell = x => { const g = use(x.dir, x.proof.gif, 'image'); return g ? `![${x.proof.label}](${g})` : status(x.proof); };
+        out.push(`| ${cell(items[0])} | ${cell(items[1])} |`, '');
+      }
       for (const x of items) out.push(summary(x.proof), '');
       const v = use(items[1].dir, items[1].proof.short ?? items[1].proof.mp4 ?? items[1].proof.video, 'video');
       if (v) out.push('Video of the change (after):', '', `![](${v})`, '');
-      out.push(...shots(items[1], use));
+      if (!compare.length) out.push(...shots(items[1], use));
       continue;
     }
     for (const x of items) {

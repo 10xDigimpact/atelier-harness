@@ -16,6 +16,9 @@
 //   --out DIR           output folder (default .atelier/recordings); files go in DIR/<name>[/<label>]
 //   --label NAME        e.g. before / after, for recording the same story on two builds
 //   --widths LIST       screenshot widths (default 375,768,1440)
+//   --stills            screenshots only, no video: for layout, spacing, colour or copy changes.
+//                       Recording --label after next to a --label before also writes
+//                       compare-w<width>.png in the feature folder: the pair side by side.
 //   --browser PATH      use an installed Chrome (or ATELIER_BROWSER=/path)
 //   --no-video-convert  keep only the .webm; skip the MP4, short cut and GIF made with ffmpeg
 //   --export-screenplay  also write screenplay.json (open-capture's Screenplay v1) for re-editing
@@ -28,8 +31,8 @@
 //
 // Exit codes: 0 = story played with no errors, 1 = a step failed or errors were logged, 2 = could not run.
 
-import { mkdirSync, writeFileSync, readFileSync, existsSync, renameSync, statSync, rmSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, renameSync, statSync, rmSync, readdirSync } from 'node:fs';
+import { resolve, join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
@@ -409,7 +412,7 @@ function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help || !args.storyboard) {
-    console.log('Usage: record.mjs --storyboard FILE [--url URL] [--out DIR] [--label NAME] [--widths 375,768,1440] [--browser PATH] [--no-video-convert] [--export-screenplay] [--allow-console-errors] [--json]');
+    console.log('Usage: record.mjs --storyboard FILE [--url URL] [--out DIR] [--label NAME] [--widths 375,768,1440] [--browser PATH] [--stills] [--no-video-convert] [--export-screenplay] [--allow-console-errors] [--json]');
     process.exit(args.help ? 0 : 2);
   }
 
@@ -445,7 +448,7 @@ async function main() {
   const browser = await chromium.launch(launchOpts);
   const context = await browser.newContext({
     viewport, deviceScaleFactor: 1, colorScheme: sb.colorScheme ?? 'light', locale: sb.locale ?? 'en-US',
-    recordVideo: { dir: join(outDir, '.video'), size: viewport },
+    ...(args.stills ? {} : { recordVideo: { dir: join(outDir, '.video'), size: viewport } }),
   });
   const rules = redactRules(sb);
   await context.addInitScript(redactInit(rules, sb.redactKeys === false ? [] : KEY_PATTERNS));
@@ -507,6 +510,26 @@ async function main() {
       const file = `final-w${w}.png`;
       await page.screenshot({ path: join(outDir, file), fullPage: true });
       proof.screenshots.push({ width: w, file });
+    }
+    proof.stills = !!args.stills;
+
+    // A before/after pair: once "after" is recorded next to a "before", put each
+    // width's two screenshots side by side under red and green labels.
+    const feature = dirname(outDir);
+    if (args.label === 'before' || args.label === 'after')
+      for (const f of readdirSync(feature).filter(n => /^compare-w\d+\.png$/.test(n))) rmSync(join(feature, f));
+    if (args.label === 'after' && existsSync(join(feature, 'before', 'proof.json'))) {
+      const cmp = await context.newPage();
+      for (const { width: w, file } of proof.screenshots) {
+        const before = join(feature, 'before', file);
+        if (!existsSync(before)) continue;
+        await cmp.setViewportSize({ width: 2 * w + 72, height: 600 });
+        await cmp.setContent(compareHtml(readFileSync(before).toString('base64'), readFileSync(join(outDir, file)).toString('base64'), w));
+        await cmp.waitForFunction(() => [...document.images].every(i => i.complete));
+        await cmp.screenshot({ path: join(feature, `compare-w${w}.png`), fullPage: true });
+        (proof.compare ??= []).push({ width: w, file: `../compare-w${w}.png` });
+      }
+      await cmp.close();
     }
   } finally {
     const video = page.video();
@@ -575,6 +598,18 @@ async function main() {
   process.exit(proof.pass ? 0 : 1);
 }
 
+// Labels: red for before, green for after, white text on each (contrast above 4.5:1).
+export function compareHtml(beforeB64, afterB64, width) {
+  const col = (label, bg, b64) => `<figure><figcaption style="background:${bg}">${label}</figcaption><img alt="${label}" width="${width}" src="data:image/png;base64,${b64}"></figure>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    html,body{margin:0;background:#e9e7e2}
+    main{display:flex;gap:24px;padding:24px;align-items:flex-start}
+    figure{margin:0;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+    figcaption{color:#fff;font:700 18px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:12px 16px;letter-spacing:.02em}
+    img{display:block}
+  </style></head><body><main>${col('Before', '#b42318', beforeB64)}${col('After', '#1e7a3e', afterB64)}</main></body></html>`;
+}
+
 export function toMarkdown(p) {
   const lines = [];
   lines.push(`### Proof: ${p.name}${p.label ? ` (${p.label})` : ''} ${p.pass ? '✅' : '❌'}`);
@@ -610,7 +645,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') o.help = true;
-    else if (['--json', '--no-video-convert', '--allow-console-errors', '--export-screenplay'].includes(a)) o[a.slice(2)] = true;
+    else if (['--json', '--stills', '--no-video-convert', '--allow-console-errors', '--export-screenplay'].includes(a)) o[a.slice(2)] = true;
     else if (a.startsWith('--')) o[a.slice(2)] = argv[++i];
   }
   return o;

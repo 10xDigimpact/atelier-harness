@@ -118,6 +118,16 @@ writeFileSync(join(sc, 'proof.json'), JSON.stringify({ ...JSON.parse(readFileSyn
 const bs = buildBody(loadProofs([sc]));
 ok(bs.body.includes(`![](${join(sc, 'short.mp4')})`) && !bs.attach.includes(join(sc, 'proof.mp4')), 'short.mp4 is the video posted; the full recording is not uploaded');
 
+// 9c. Stitched before/after images are posted in place of the GIF table
+const cmpDir = join(tmp, 'cmp', 'trial-signup');
+fakeProof(join(cmpDir, 'before'), { label: 'before' });
+const afterDir = fakeProof(join(cmpDir, 'after'), { label: 'after' });
+for (const w of [375, 768, 1440]) writeFileSync(join(cmpDir, `compare-w${w}.png`), Buffer.alloc(2000, 1));
+writeFileSync(join(afterDir, 'proof.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(afterDir, 'proof.json'), 'utf8')), stills: true, gif: null, mp4: null, video: null, compare: [375, 768, 1440].map(w => ({ width: w, file: `../compare-w${w}.png` })) }));
+const bc = buildBody(loadProofs([cmpDir]));
+ok(bc.body.includes(`![Before and after at 768 px](${join(cmpDir, 'compare-w768.png')})`) && !bc.body.includes('| Before | After |'), 'stitched pairs posted, no GIF table');
+ok(bc.attach.length === 3 && !bc.body.includes('final-w375.png'), 'only the three comparisons are uploaded');
+
 // 10. Draft before posting: without --yes, draft.md is written and gh is never asked to post.
 const d = buildDraft(buildBody(loadProofs([one])), { pr: 7, repo: 'o/r' });
 ok(d.startsWith('<!-- Draft of the proof comment for PR #7 in o/r. Nothing has been posted. -->'), 'draft says it is a draft and where it would go');

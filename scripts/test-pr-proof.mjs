@@ -183,6 +183,23 @@ try {
   const l = await record('good.json', ['--label', 'before', '--no-video-convert']);
   ok(l.code === 0 && existsSync(join(out, 'trial-signup', 'before', 'proof.json')), 'label writes to <name>/before');
 
+  // 4b. Stills: screenshots only, and a stitched before/after per width
+  const stillOut = join(out, 'stills');
+  const st1 = await record('good.json', ['--stills', '--label', 'before', '--out', stillOut]);
+  const st2 = await record('good.json', ['--stills', '--label', 'after', '--out', stillOut]);
+  const sdir = join(stillOut, 'trial-signup');
+  ok(st1.code === 0 && st2.code === 0, `--stills records before and after (exit ${st1.code}, ${st2.code})`);
+  ok(!existsSync(join(sdir, 'after', 'proof.webm')) && !existsSync(join(sdir, 'after', '.video')) && existsSync(join(sdir, 'after', 'final-w375.png')), 'no video in stills mode, screenshots still made');
+  const ap = JSON.parse(readFileSync(join(sdir, 'after', 'proof.json'), 'utf8'));
+  ok(ap.stills === true && ap.compare?.length === 3, `proof.json marks stills and lists 3 comparisons (${ap.compare?.length})`);
+  if (ffmpeg) {
+    const size = f => execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', f], { encoding: 'utf8' }).trim().split(',').map(Number);
+    const [cw] = size(join(sdir, 'compare-w768.png'));
+    ok(cw === 2 * 768 + 72, `compare-w768.png holds both shots side by side (${cw} px wide)`);
+  }
+  const st3 = await record('good.json', ['--stills', '--label', 'before', '--out', stillOut]);
+  ok(st3.code === 0 && !existsSync(join(sdir, 'compare-w768.png')), 'recording a new before removes the stale comparison');
+
   // 5. Invalid storyboard: exit 2
   const i = await record('invalid.json');
   ok(i.code === 2 && i.text.includes('unknown step'), `invalid storyboard exits 2 (exit ${i.code})`);
