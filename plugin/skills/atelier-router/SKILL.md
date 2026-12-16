@@ -44,9 +44,9 @@ Raise the tier if these point higher than the classifier's floor. If unsure, cho
 | Tier | Process |
 | --- | --- |
 | T0 | Build with `atelier-design`. Screenshots at three widths. No reviewers. |
-| T1 | Build, run checks, one fast review pass (`atelier-review`). `atelier-pr-proof` if the UI changed. |
-| T2 | Short written plan with planned files and acceptance criteria, build, checks, evaluator once at the end (`atelier-evaluate`), full review (`atelier-review`), `atelier-pr-proof`. |
-| T3 | Plan with an impact analysis (load `reference/impact-analysis.md`) listing every affected caller, test and screen, and the planned files; acceptance criteria; build in milestones with an evaluator after each (`atelier-evaluate`); deep review across models plus security review (`atelier-review`); `atelier-pr-proof` per flow; feature flag and rollback step; human sign-off. |
+| T1 | Build, run checks, a short test plan and tests for the happy path and bad input (`atelier-qa`), one fast review pass (`atelier-review`). `atelier-pr-proof` if the UI changed. |
+| T2 | Short written plan with planned files and acceptance criteria, build, checks, evaluator once at the end (`atelier-evaluate`), test plan, tests and bite check (`atelier-qa`), full review (`atelier-review`), `atelier-pr-proof`. |
+| T3 | Plan with an impact analysis (load `reference/impact-analysis.md`) listing every affected caller, test and screen, and the planned files; acceptance criteria; build in milestones with an evaluator after each (`atelier-evaluate`); test plan approved before tests, with abuse cases and the bite check (`atelier-qa`); deep review across models plus security review (`atelier-review`); `atelier-pr-proof` per flow; feature flag and rollback step; human sign-off. |
 
 ## 5. Escalate, never downgrade
 
