@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Every Atelier script must run when it is reached through a symlink, as it is when a
-// skill is installed with symlinks (the default of `npx skills add`). Node resolves
+// skill is installed with symlinks (the skills installer's default). Node resolves
 // symlinks for the running module but not for process.argv[1], so an entry check that
 // compares the two without resolving silently does nothing, and a gate "passes".
 //
