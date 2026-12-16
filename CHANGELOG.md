@@ -20,6 +20,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `atelier-for-claude.zip`, one download for people who don't use a code repository: every skill as a `.skill` file, the design and review project kit, and a plain-language `START HERE.md` (what to turn on, where to upload, what to try, what each skill does). Built by `scripts/build-claude-kit.mjs` and attached to every release. The README's install section and the "Use in Claude" page now open with it. (#69)
 - `atelier-launch-video` writes the script first and waits for approval. A script writer (`reference/script-writer.md`) lists what the video may claim, each with a source file and the words in it, picks a format, offers three hooks and writes one script per market. `script-check.mjs` checks it against the product: unsourced claims, numbers or superlatives, narration longer than the video, a hook that needs sound, a missing call to action. By default `render.mjs` refuses a market whose script isn't approved by name; `"launchScript": "auto"` in `.atelier/config.json` renders drafts and records that in the render log. A launch library (`reference/launch-library.md`) sums up what worked in 2026's most-watched SaaS and AI launch videos on X, from three published datasets, with a refresh routine every three months. (#70)
 
+### Changed
+- The docs site's browser-tab icon is now the brand icon itself (the cream tile with the woven mark, `brand/svg/icon/icon-cream.svg`), with 32 and 48 px PNGs rendered from it, instead of the closed-weave small-size favicon. The files have new names, so browsers drop the old cached icon. (#71)
+
 ## [1.2.1] - 2026-12-09
 
 A privacy policy for the Claude plugin directory listing.
