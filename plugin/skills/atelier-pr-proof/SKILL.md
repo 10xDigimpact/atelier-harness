@@ -21,7 +21,7 @@ Reviewers should be able to watch the change before reading the code. The record
 
 ## Steps
 
-1. **Storyboard.** From the plan, write the user steps to show into `.atelier/storyboards/<feature>.json`. One chapter per step a user would recognise; 30 to 90 seconds in total; realistic sample data such as `ada@example.com`. Never real customer data, real names or secrets. Format and examples: load `reference/storyboard.md`.
+1. **Storyboard.** From the plan, write the user steps to show into `.atelier/storyboards/<feature>.json`. One chapter per step a user would recognise; 30 to 90 seconds in total; realistic sample data such as `ada@example.com`. Never real customer data, real names or secrets. If anything private could appear on screen, add a `redact` rule for it; read passwords and tokens with `{ "env": "NAME" }`. Credential-shaped text is masked automatically. Format, examples and redaction: load `reference/storyboard.md`.
 2. **Run the app** locally or use the preview deployment. Note the base URL.
 3. **Record:**
 
@@ -32,7 +32,7 @@ Reviewers should be able to watch the change before reading the code. The record
 
    `<atelier>` is where Atelier is installed (in a Claude Code plugin, `${CLAUDE_PLUGIN_ROOT}`). Output goes to `.atelier/recordings/<feature>/`: `proof.webm`, `proof.mp4` and `preview.gif` (when ffmpeg is installed), `final-w375.png`, `final-w768.png`, `final-w1440.png`, `proof.json` and `proof.md`.
 4. **If it fails,** read the failed chapter in the output. Fix the code if the app is wrong; fix the storyboard only if the story itself was wrong. Never delete a failing step to get a pass. Exit codes: `0` pass, `1` a step failed or errors were logged, `2` could not run.
-5. **Look at the result.** Open `final-w375.png` and one frame of the video. Check the state is the one the feature promises, at every width.
+5. **Look at the result.** Open `final-w375.png` and one frame of the video. Check the state is the one the feature promises, at every width, and that nothing private shows. If something does, add a `redact` rule and record again.
 6. **Attach to the PR:**
 
    ```bash

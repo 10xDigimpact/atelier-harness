@@ -4,6 +4,8 @@
 // Plays a storyboard in a real browser, records a video with chapter titles and
 // click highlights, takes screenshots of the final state at several widths, and
 // writes proof.json and proof.md for the pull request. No model calls, no API keys.
+// Elements listed in the storyboard's "redact", secret fill fields, and any text shaped
+// like a credential are masked in every frame and screenshot (reference/storyboard.md).
 //
 //   node record.mjs --storyboard .atelier/storyboards/checkout.json --url http://localhost:4173
 //   node record.mjs --storyboard sb.json --url http://localhost:4173 --label before --out .atelier/recordings
@@ -31,6 +33,24 @@ import { pathToFileURL } from 'node:url';
 
 export const STEP_KINDS = ['goto', 'click', 'fill', 'press', 'hover', 'select', 'check', 'scroll', 'wait', 'waitFor', 'expect', 'expectUrl', 'pause'];
 
+// Text shaped like a live credential. It is masked wherever it appears on the page,
+// and a storyboard that contains it is refused, since storyboards are committed.
+// Formats follow GitHub's secret scanning patterns:
+// https://docs.github.com/en/code-security/secret-scanning/introduction/supported-secret-scanning-patterns
+export const KEY_PATTERNS = [
+  '\\b[sr]k_(?:live|test)_[A-Za-z0-9]{10,}',            // Stripe secret and restricted keys
+  '\\bgh[pousr]_[A-Za-z0-9]{30,}',                       // GitHub tokens
+  '\\bgithub_pat_[A-Za-z0-9_]{30,}',                     // GitHub fine-grained tokens
+  '\\bxox[abprs]-[A-Za-z0-9-]{10,}',                     // Slack tokens
+  '\\bAKIA[0-9A-Z]{16}\\b',                              // AWS access key IDs
+  '\\bAIza[0-9A-Za-z_-]{35}',                            // Google API keys
+  '\\bsk-(?:proj-|ant-[a-z0-9]+-)?[A-Za-z0-9_-]{20,}',   // OpenAI and Anthropic keys
+  '\\beyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}', // JSON Web Tokens
+  '-----BEGIN [A-Z ]*PRIVATE KEY-----',                  // PEM private keys
+];
+const KEY_RE = new RegExp(KEY_PATTERNS.join('|'));
+const REDACT_KEYS = ['text', 'pattern', 'label', 'testId', 'placeholder'];
+
 // ---------------------------------------------------------------------------
 // Storyboard validation (exported for tests)
 // ---------------------------------------------------------------------------
@@ -44,13 +64,30 @@ export function validateStoryboard(sb) {
     if (!c.title) problems.push(`chapter ${i + 1}: missing "title"`);
     if (!Array.isArray(c.steps) || !c.steps.length) problems.push(`chapter ${i + 1}: "steps" must be a non-empty array`);
     (c.steps ?? []).forEach((s, j) => {
-      const keys = Object.keys(s ?? {}).filter(k => k !== 'note');
+      const at = `chapter ${i + 1} step ${j + 1}`;
+      const keys = Object.keys(s ?? {}).filter(k => k !== 'note' && k !== 'secret');
       const kind = keys.find(k => STEP_KINDS.includes(k));
-      if (!kind) problems.push(`chapter ${i + 1} step ${j + 1}: unknown step ${JSON.stringify(s)}; use one of ${STEP_KINDS.join(', ')}`);
-      if (kind === 'fill' && !(Array.isArray(s.fill) && s.fill.length === 2)) problems.push(`chapter ${i + 1} step ${j + 1}: "fill" takes [target, text]`);
-      if (kind === 'select' && !(Array.isArray(s.select) && s.select.length === 2)) problems.push(`chapter ${i + 1} step ${j + 1}: "select" takes [target, value]`);
+      if (!kind) problems.push(`${at}: unknown step ${JSON.stringify(s)}; use one of ${STEP_KINDS.join(', ')}`);
+      if (kind === 'fill' && !(Array.isArray(s.fill) && s.fill.length === 2)) problems.push(`${at}: "fill" takes [target, text]`);
+      else if (kind === 'fill' && typeof s.fill[1] === 'object' && !/^[A-Z][A-Z0-9_]*$/.test(s.fill[1]?.env ?? ''))
+        problems.push(`${at}: a fill value from the environment is written { "env": "NAME" }, with NAME in capitals`);
+      if (kind === 'select' && !(Array.isArray(s.select) && s.select.length === 2)) problems.push(`${at}: "select" takes [target, value]`);
+      if ('secret' in (s ?? {}) && (kind !== 'fill' || typeof s.secret !== 'boolean')) problems.push(`${at}: "secret": true goes on a fill step only`);
+      const leak = JSON.stringify(s ?? {}).match(KEY_RE);
+      if (leak) problems.push(`${at}: "${leak[0].slice(0, 12)}…" looks like a real credential. Storyboards are committed, so put it in an environment variable and write { "env": "NAME" }`);
     });
   });
+  if (sb.redact !== undefined) {
+    if (!Array.isArray(sb.redact)) problems.push('"redact" must be an array');
+    else sb.redact.forEach((r, i) => {
+      if (typeof r === 'string') { if (!r.trim()) problems.push(`redact ${i + 1}: empty selector`); return; }
+      const k = Object.keys(r ?? {}).filter(x => x !== 'exact');
+      if (r?.role) problems.push(`redact ${i + 1}: masks can't find elements by role; use text, pattern, label, testId, placeholder or a CSS selector`);
+      else if (k.length !== 1 || !REDACT_KEYS.includes(k[0]) || typeof r[k[0]] !== 'string' || !r[k[0]]) problems.push(`redact ${i + 1}: use one of ${REDACT_KEYS.join(', ')} with a non-empty string, or a CSS selector string`);
+      else if (k[0] === 'pattern') { try { new RegExp(r.pattern); } catch { problems.push(`redact ${i + 1}: "pattern" is not a valid regular expression`); } }
+    });
+  }
+  if (sb.redactKeys !== undefined && typeof sb.redactKeys !== 'boolean') problems.push('"redactKeys" must be true or false');
   if (sb.ignoreErrors && !(Array.isArray(sb.ignoreErrors) && sb.ignoreErrors.every(r => { try { new RegExp(r); return true; } catch { return false; } })))
     problems.push('"ignoreErrors" must be an array of regular expressions');
   const total = (sb.chapters ?? []).reduce((n, c) => n + (c.steps?.length ?? 0), 0);
@@ -89,6 +126,81 @@ const OVERLAY_INIT = `
   window.__atelierDraw = draw;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw); else draw();
 })();`;
+
+// Masks. Matching elements get an attribute that an injected style paints as a solid
+// block. A MutationObserver re-checks the page whenever it changes, and observer
+// callbacks run before the browser paints, so new content is masked in the same frame
+// it appears in, in the video and in the screenshots alike. Not covered: shadow DOM
+// and cross-origin iframes (mask the iframe element itself with a selector).
+export function redactRules(sb) {
+  return (sb.redact ?? []).map(r => {
+    if (typeof r === 'string') return { css: r };
+    if (r.testId) return { css: `[data-testid="${cssEsc(r.testId)}"]` };
+    if (r.placeholder) return { css: `[placeholder*="${cssEsc(r.placeholder)}" i]` };
+    if (r.label) return { label: r.label, exact: !!r.exact };
+    if (r.pattern) return { pattern: r.pattern };
+    return { text: r.text, exact: !!r.exact };
+  });
+}
+function cssEsc(s) { return String(s).replace(/["\\]/g, '\\$&'); }
+
+export function redactInit(rules, patterns) {
+  return `
+(() => {
+  const RULES = ${JSON.stringify(rules)};
+  const PATTERNS = ${JSON.stringify(patterns)}.concat(RULES.filter(r => r.pattern).map(r => r.pattern)).map(p => new RegExp(p));
+  const TEXTS = RULES.filter(r => r.text);
+  if (!RULES.length && !PATTERNS.length) return;
+  const ATTR = 'data-atelier-redact';
+  const CSS = '[' + ATTR + ']{color:transparent!important;-webkit-text-fill-color:transparent!important;background:#111318!important;background-image:none!important;border-color:#111318!important;outline-color:#111318!important;text-shadow:none!important;box-shadow:none!important;caret-color:transparent!important}'
+    + '[' + ATTR + '] *{opacity:0!important}[' + ATTR + ']::placeholder{color:transparent!important}'
+    + 'img[' + ATTR + '],video[' + ATTR + '],canvas[' + ATTR + '],svg[' + ATTR + '],iframe[' + ATTR + ']{filter:brightness(0)!important}';
+  const norm = s => String(s ?? '').replace(/\\s+/g, ' ').trim();
+  const hitLabel = (s, r) => r.exact ? norm(s) === r.label : norm(s).toLowerCase().includes(r.label.toLowerCase());
+  const hitText = s => TEXTS.some(r => r.exact ? norm(s) === r.text : s.includes(r.text)) || PATTERNS.some(p => p.test(s));
+  const mark = el => {
+    if (!el || el.nodeType !== 1 || el.hasAttribute(ATTR)) return;
+    el.setAttribute(ATTR, '');
+    try { sessionStorage.setItem('__atelierMasked', String(1 + Number(sessionStorage.getItem('__atelierMasked') || 0))); } catch {}
+  };
+  const markText = n => {
+    const p = n.parentElement;
+    if (!p || p.closest('[' + ATTR + ']')) return;
+    if (p === document.body || p === document.documentElement) {
+      const span = document.createElement('span'); n.replaceWith(span); span.appendChild(n); mark(span);
+    } else mark(p);
+  };
+  const scan = () => {
+    const root = document.body || document.documentElement;
+    if (!root) return;
+    if (!document.getElementById('__atelier_redact_css')) {
+      const st = document.createElement('style'); st.id = '__atelier_redact_css'; st.textContent = CSS;
+      (document.head || document.documentElement).appendChild(st);
+    }
+    for (const r of RULES) {
+      try {
+        if (r.css) document.querySelectorAll(r.css).forEach(mark);
+        else if (r.label) {
+          for (const l of document.querySelectorAll('label')) if (hitLabel(l.textContent, r)) mark(l.control);
+          for (const el of document.querySelectorAll('[aria-label]')) if (hitLabel(el.getAttribute('aria-label'), r)) mark(el);
+        }
+      } catch {}
+    }
+    if (TEXTS.length || PATTERNS.length) {
+      const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const hits = [];
+      for (let n; (n = tw.nextNode());) if (n.data.trim() && hitText(n.data)) hits.push(n);
+      hits.forEach(markText);
+      for (const el of document.querySelectorAll('input,textarea')) if (el.value && hitText(el.value)) mark(el);
+    }
+  };
+  new MutationObserver(recs => { if (recs.every(r => r.type === 'attributes' && r.attributeName === ATTR)) return; scan(); })
+    .observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+  document.addEventListener('input', scan, true);
+  document.addEventListener('DOMContentLoaded', scan);
+  scan();
+})();`;
+}
 
 async function setCaption(page, title) {
   await page.evaluate(t => {
@@ -133,7 +245,11 @@ async function runStep(page, s, base, pace) {
     const l = target(page, s.click); await l.waitFor({ state: 'visible', timeout: T }); await highlight(page, l); await l.click({ timeout: T });
   } else if ('fill' in s) {
     const l = target(page, s.fill[0]); await l.waitFor({ state: 'visible', timeout: T }); await highlight(page, l);
-    await l.fill(''); await l.pressSequentially(String(s.fill[1]), { delay: 35 });
+    const fromEnv = typeof s.fill[1] === 'object';
+    const value = fromEnv ? process.env[s.fill[1].env] ?? '' : String(s.fill[1]);
+    // A secret field is masked before the first character goes in, and stays masked.
+    if (s.secret || fromEnv) await l.evaluate(el => el.setAttribute('data-atelier-redact', ''));
+    await l.fill(''); await l.pressSequentially(value, { delay: 35 });
   } else if ('press' in s) {
     await page.keyboard.press(s.press);
   } else if ('hover' in s) {
@@ -181,6 +297,8 @@ async function main() {
 
   const base = args.url ?? sb.url;
   if (!base) { console.error('Give --url or set "url" in the storyboard'); process.exit(2); }
+  const missingEnv = sb.chapters.flatMap(c => c.steps).filter(s => typeof s.fill?.[1] === 'object' && !process.env[s.fill[1].env]).map(s => s.fill[1].env);
+  if (missingEnv.length) { console.error(`Set ${[...new Set(missingEnv)].join(', ')} in the environment; the storyboard reads ${missingEnv.length > 1 ? 'them' : 'it'} for a fill step.`); process.exit(2); }
 
   let chromium;
   try { ({ chromium } = await import('playwright')); }
@@ -205,12 +323,16 @@ async function main() {
     viewport, deviceScaleFactor: 1, colorScheme: sb.colorScheme ?? 'light', locale: sb.locale ?? 'en-US',
     recordVideo: { dir: join(outDir, '.video'), size: viewport },
   });
+  const rules = redactRules(sb);
+  await context.addInitScript(redactInit(rules, sb.redactKeys === false ? [] : KEY_PATTERNS));
   await context.addInitScript(OVERLAY_INIT);
   const page = await context.newPage();
 
+  const secretFields = sb.chapters.flatMap(c => c.steps).filter(s => s.secret || typeof s.fill?.[1] === 'object').length;
   const proof = {
     name: sb.name, label: args.label ?? null, url: base, storyboard: args.storyboard,
     recordedAt: new Date().toISOString(), viewport, chapters: [], consoleErrors: [], pageErrors: [], failedRequests: [],
+    redaction: { rules: rules.length, secretFields, keyPatterns: sb.redactKeys !== false, masked: 0 },
     screenshots: [], video: null, mp4: null, gif: null, pass: false,
   };
   // The browser asks for /favicon.ico on its own; a missing one is not a defect of the change.
@@ -242,6 +364,7 @@ async function main() {
     await setCaption(page, null);
     await page.waitForTimeout(500);
     proof.storyEndMs = Date.now() - t0;
+    proof.redaction.masked = await page.evaluate(() => Number(sessionStorage.getItem('__atelierMasked') || 0)).catch(() => 0);
 
     // Screenshots of the final state, overlays removed.
     await page.evaluate(() => document.querySelectorAll('#__atelier_caption,.__atelier_ring').forEach(n => n.remove())).catch(() => {});
@@ -296,6 +419,7 @@ async function main() {
     for (const ch of proof.chapters) console.log(`  ${ch.ok ? '✓' : '✗'} ${chapterLine(ch)}`);
     console.log(`  video: ${[proof.video, proof.mp4, proof.gif].filter(Boolean).join(', ') || 'none'}`);
     console.log(`  screenshots: ${proof.screenshots.map(s => s.file).join(', ')}`);
+    if (proof.redaction.masked || proof.redaction.secretFields) console.log(`  masked: ${proof.redaction.masked} element(s), ${proof.redaction.secretFields} secret field(s)`);
     if (errorsLogged) console.log(`  ${args['allow-console-errors'] ? '!' : '✗'} ${errorsLogged} console/page error(s): ${[...proof.pageErrors, ...proof.consoleErrors].slice(0, 3).join(' | ')}`);
     if (proof.failedRequests.length) console.log(`  ✗ ${proof.failedRequests.length} failed request(s): ${proof.failedRequests.slice(0, 3).join(' | ')}`);
     console.log(proof.pass ? '\nPASS' : '\nFAIL');
@@ -317,6 +441,14 @@ export function toMarkdown(p) {
   lines.push(`Console and page errors: **${errs}**. Failed requests: **${p.failedRequests.length}**.`);
   for (const e of [...p.pageErrors, ...p.consoleErrors, ...p.failedRequests].slice(0, 5)) lines.push(`- \`${esc(e).slice(0, 160)}\``);
   lines.push('');
+  const r = p.redaction;
+  if (r && (r.masked || r.secretFields || r.rules)) {
+    const parts = [];
+    if (r.masked) parts.push(`${r.masked} element${r.masked === 1 ? '' : 's'} masked`);
+    if (r.secretFields) parts.push(`${r.secretFields} secret field${r.secretFields === 1 ? '' : 's'} hidden`);
+    lines.push(`Redacted: ${parts.join(', ') || 'nothing matched'} (${r.rules} rule${r.rules === 1 ? '' : 's'}${r.keyPatterns ? ', plus text shaped like a credential' : ''}).`);
+    lines.push('');
+  }
   lines.push(`Files: ${[p.mp4 ?? p.video, p.gif, ...p.screenshots.map(s => s.file)].filter(Boolean).map(f => `\`${f}\``).join(', ')}`);
   return lines.join('\n') + '\n';
 }
