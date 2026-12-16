@@ -7,12 +7,14 @@
 //   node scripts/render.mjs --market en-NG --only hero-16x9,thumbnail
 //
 // Output: out/<market>/<composition>.mp4, thumbnail.png, still-1..3.png, captions.srt/.vtt,
-// render-log.json. Exit codes: 0 rendered and checked, 1 a render or check failed, 2 bad input.
+// render-log.json. Exit codes: 0 rendered and checked, 1 a render or check failed, 2 bad input
+// or a script that isn't approved (scripts/gate.mjs).
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { scriptGate } from './gate.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const a = process.argv.slice(2);
@@ -26,6 +28,12 @@ const SIZES = { '16x9': [1920, 1080], '1x1': [1080, 1080], '9x16': [1080, 1920] 
 const remotion = (...args) => execFileSync(join(ROOT, 'node_modules', '.bin', 'remotion'),
   [...args, '--log=error', ...(browser ? ['--browser-executable', browser] : [])], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' });
 const probe = f => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,width,height:format=duration', '-of', 'json', f], { encoding: 'utf8' }));
+
+// Every market's script must be approved (or the project renders drafts) before anything renders.
+const gates = Object.fromEntries(markets.map(m => [m, scriptGate(ROOT, m)]));
+const blocked = markets.filter(m => !gates[m].ok);
+if (blocked.length) { for (const m of blocked) console.error(gates[m].message); process.exit(2); }
+for (const m of markets) if (gates[m].note) console.log(`! ${m}: ${gates[m].note}`);
 
 let failed = 0;
 for (const market of markets) {
@@ -76,6 +84,7 @@ for (const market of markets) {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'node_modules', 'remotion', 'package.json'), 'utf8'));
   writeFileSync(join(out, 'render-log.json'), JSON.stringify({
     renderedAt: new Date().toISOString(), market, direction: data.direction, remotion: pkg.version,
+    script: { file: gates[market].file, status: gates[market].status, approvedBy: gates[market].approvedBy, mode: gates[market].mode },
     voice: voiceLog, music: data.music, files,
     review: 'Watch every cut with sound and muted, check captions and pronunciation, then get human approval. Never publish automatically.',
   }, null, 2));

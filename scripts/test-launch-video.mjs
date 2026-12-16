@@ -73,6 +73,27 @@ ok(threw.includes('feature-feeds'), 'missing voice line named');
 const p = spawnSync(process.execPath, [join(dir, 'scripts/prepare.mjs'), '--market', 'fr-FR'], { encoding: 'utf8' });
 ok(p.status === 2 && p.stderr.includes('Generate the voice first'), 'market without voice exits 2 with the next step');
 
+// --- script gate: no script, a draft, an approved script, and "auto" mode ---
+const { scriptGate } = await import(join(dir, 'scripts/gate.mjs'));
+const scriptMd = (market, status, by = '') => `# Launch script: month-end-close\n\nStatus: ${status}\nMarket: ${market}\nApproved by: ${by}\n`;
+ok(!scriptGate(dir, 'en-NG').ok && scriptGate(dir, 'en-NG').message.includes('no script'), 'no script: the gate refuses and says to write one');
+mkdirSync(join(dir, 'script'), { recursive: true });
+writeFileSync(join(dir, 'script/en-NG.md'), scriptMd('en-NG', 'draft'));
+ok(!scriptGate(dir, 'en-NG').ok && scriptGate(dir, 'en-NG').message.includes('not approved'), 'draft script: the gate refuses by default');
+const blockedRun = spawnSync(process.execPath, [join(dir, 'scripts/render.mjs'), '--market', 'en-NG', '--only', 'thumbnail'], { cwd: dir, encoding: 'utf8' });
+ok(blockedRun.status === 2 && blockedRun.stderr.includes('not approved') && !existsSync(join(dir, 'out/en-NG')), `render.mjs refuses a draft and renders nothing (exit ${blockedRun.status})`);
+writeFileSync(join(dir, 'script/en-NG.md'), scriptMd('en-NG', 'approved'));
+ok(!scriptGate(dir, 'en-NG').ok, '"approved" without "Approved by:" still refuses');
+mkdirSync(join(dir, '.atelier'), { recursive: true });
+writeFileSync(join(dir, '.atelier/config.json'), JSON.stringify({ launchScript: 'auto' }));
+writeFileSync(join(dir, 'script/en-NG.md'), scriptMd('en-NG', 'draft'));
+const auto = scriptGate(dir, 'en-NG');
+ok(auto.ok && auto.status === 'draft' && auto.mode === 'auto' && auto.note.includes('unapproved'), '"launchScript": "auto" lets a draft through and says so');
+rmSync(join(dir, '.atelier'), { recursive: true, force: true });
+writeFileSync(join(dir, 'script/en-NG.md'), scriptMd('en-NG', 'approved', 'Ada Obi'));
+writeFileSync(join(dir, 'script/ar-EG.md'), scriptMd('ar-EG', 'approved', 'Ada Obi'));
+ok(scriptGate(dir, 'en-NG').ok && scriptGate(dir, 'en-NG').approvedBy === 'Ada Obi', 'approved with a name: the gate opens');
+
 // --- render.mjs: English hero + 9:16 cut + stills; Arabic hero + thumbnail ---
 const render = (market, only) => spawnSync(process.execPath, [join(dir, 'scripts/render.mjs'), '--market', market, '--only', only, ...(browser ? ['--browser', browser] : [])], { cwd: dir, encoding: 'utf8', timeout: 900000 });
 const en = render('en-NG', 'hero-16x9,cut15-9x16,thumbnail');
@@ -85,6 +106,7 @@ ok(hero?.width === 1920 && hero?.height === 1080 && hero?.audio && Math.abs(hero
 ok(vert?.width === 1080 && vert?.height === 1920 && vert?.audio && vert.seconds < hero.seconds, `15 s cut at 9:16 with audio, ${vert?.seconds} s`);
 ok(['thumbnail.png', 'still-1.png', 'still-2.png', 'still-3.png', 'captions.srt'].every(f => existsSync(join(dir, 'out/en-NG', f))), 'thumbnail, three stills and captions in out/en-NG');
 ok(log.voice?.licence === 'test fixture' && log.remotion === '4.0.549' && log.review.includes('human approval'), 'render log carries the voice licence, Remotion version and review rule');
+ok(log.script?.status === 'approved' && log.script?.approvedBy === 'Ada Obi' && log.script?.mode === 'approve', 'render log records the approved script and who approved it');
 const ar = render('ar-EG', 'hero-16x9,thumbnail');
 if (ar.status !== 0) console.log(ar.stdout, ar.stderr);
 const arData = JSON.parse(readFileSync(join(dir, 'src/data.json'), 'utf8'));
